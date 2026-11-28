@@ -205,23 +205,57 @@ export async function create3DMatch(container, options = {}) {
     const collar = new THREE.Mesh(new THREE.TorusGeometry(0.105,0.035,6,18),mat(0xd8d8d2)); collar.rotation.x=Math.PI/2; collar.position.y=1.77; root.add(collar);
     // Subtle central shirt panel / stripe.
     const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.075,0.62,0.025),mat(kit.trim)); stripe.position.set(0,1.45,0.303); root.add(stripe);
-    const shortsMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.255,0.29,0.32,12),shorts); shortsMesh.position.y=0.94; shortsMesh.castShadow=true; root.add(shortsMesh);
+    const shortsMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.255,0.29,0.32,16),shorts); shortsMesh.position.y=0.94; shortsMesh.castShadow=true; root.add(shortsMesh);
+    for (const side of [-1,1]) {
+      const shortPiping = new THREE.Mesh(new THREE.BoxGeometry(0.025,0.25,0.018),mat(kit.trim,0.72));
+      shortPiping.position.set(side*0.252,0.94,0.12); root.add(shortPiping);
+    }
     const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.11,0.16,10),skin); neck.position.y=1.79; root.add(neck);
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.19,16,14),skin); head.scale.set(0.92,1.12,0.95); head.position.y=2.02; head.castShadow=true; root.add(head);
     const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.195,14,10,0,Math.PI*2,0,Math.PI*0.48),hair); hairCap.position.y=2.095; root.add(hairCap);
+    // Small facial features make the player silhouette read more clearly at broadcast distance.
+    const faceDetails = new THREE.Group(); faceDetails.position.set(0,2.015,0.174); root.add(faceDetails);
+    const eyeWhite = mat(0xf1eee7,0.55), eyeDark = mat(0x211d19,0.55);
+    for (const side of [-1,1]) {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.047,8,8),skin);
+      ear.position.set(side*0.177,0,0); root.add(ear);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.018,8,8),eyeWhite);
+      eye.position.set(side*0.061,0.025,0.012); faceDetails.add(eye);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.009,7,7),eyeDark);
+      pupil.position.set(side*0.061,0.025,0.027); faceDetails.add(pupil);
+    }
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.025,8,8),skin);
+    nose.scale.set(0.7,0.8,1.1); nose.position.set(0,-0.025,0.025); faceDetails.add(nose);
+    // Club-colour piping and stitching are generated procedurally; no unlicensed crests or sponsors.
     const limbs=[];
     for (const side of [-1,1]) {
       const armPivot=new THREE.Group(); armPivot.position.set(side*0.34,1.62,0); root.add(armPivot);
-      const arm=new THREE.Mesh(new THREE.CapsuleGeometry(0.075,0.36,4,9),sleeve); arm.position.set(side*0.025,-0.22,0); arm.rotation.z=side*-0.12; arm.castShadow=true; armPivot.add(arm);
+      const arm=new THREE.Mesh(new THREE.CapsuleGeometry(0.082,0.36,5,10),sleeve); arm.position.set(side*0.025,-0.22,0); arm.rotation.z=side*-0.12; arm.castShadow=true; armPivot.add(arm);
+      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.078,0.078,0.055,10),mat(kit.trim,0.72));
+      cuff.position.set(side*0.025,-0.405,0); armPivot.add(cuff);
       const hand=new THREE.Mesh(new THREE.SphereGeometry(0.075,10,8),skin); hand.position.set(side*0.04,-0.46,0); armPivot.add(hand);
       const legPivot=new THREE.Group(); legPivot.position.set(side*0.14,0.83,0); root.add(legPivot);
       const upper=new THREE.Mesh(new THREE.CapsuleGeometry(0.105,0.25,4,9),skin); upper.position.y=-0.19; upper.castShadow=true; legPivot.add(upper);
-      const sockMesh=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.09,0.37,10),sock); sockMesh.position.y=-0.49; sockMesh.castShadow=true; legPivot.add(sockMesh);
-      const boot=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.105,0.28),bootMat); boot.position.set(0,-0.69,0.075); boot.castShadow=true; legPivot.add(boot);
+      const sockMesh=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.09,0.37,12),sock); sockMesh.position.y=-0.49; sockMesh.castShadow=true; legPivot.add(sockMesh);
+      const sockTop = new THREE.Mesh(new THREE.CylinderGeometry(0.078,0.078,0.055,12),mat(kit.trim,0.78));
+      sockTop.position.y=-0.315; legPivot.add(sockTop);
+      const shinBand = new THREE.Mesh(new THREE.CylinderGeometry(0.078,0.078,0.035,12),mat(0xf0eee7,0.78));
+      shinBand.position.y=-0.43; legPivot.add(shinBand);
+      const boot=new THREE.Mesh(new THREE.BoxGeometry(0.15,0.11,0.29),bootMat); boot.position.set(0,-0.69,0.075); boot.castShadow=true; legPivot.add(boot);
+      const sole = new THREE.Mesh(new THREE.BoxGeometry(0.152,0.025,0.292),mat(0x080a0c,0.55));
+      sole.position.set(0,-0.746,0.075); legPivot.add(sole);
       limbs.push({armPivot,legPivot});
     }
     // Small shirt number panel for a readable broadcast-game look.
-    const badge = new THREE.Mesh(new THREE.PlaneGeometry(0.16,0.2),new THREE.MeshBasicMaterial({color:home?0x252525:0xffffff})); badge.position.set(0.13,1.47,0.318); root.add(badge);
+    const badge = new THREE.Mesh(new THREE.PlaneGeometry(0.16,0.2),new THREE.MeshBasicMaterial({color:home?0x252525:0xffffff}));
+    badge.position.set(0.13,1.47,0.318); root.add(badge);
+    const numberCanvas = document.createElement('canvas'); numberCanvas.width=128; numberCanvas.height=128;
+    const nctx=numberCanvas.getContext('2d'); nctx.clearRect(0,0,128,128);
+    nctx.font='bold 86px Arial'; nctx.textAlign='center'; nctx.textBaseline='middle';
+    nctx.fillStyle=home?'#f7f4eb':'#20232a'; nctx.fillText(String(number),64,67);
+    const numberTexture=new THREE.CanvasTexture(numberCanvas); numberTexture.colorSpace=THREE.SRGBColorSpace;
+    const backNumber=new THREE.Mesh(new THREE.PlaneGeometry(0.25,0.31),new THREE.MeshBasicMaterial({map:numberTexture,transparent:true,depthWrite:false}));
+    backNumber.position.set(0,1.48,-0.316); backNumber.rotation.y=Math.PI; root.add(backNumber);
     return {root,limbs,x,z,phase:(number*1.71+team*2.4),team};
   }
   const homePositions=[[-29,0],[-23,-15],[-23,-5],[-23,5],[-23,15],[-10,-13],[-10,0],[-10,13],[4,-14],[5,0],[4,14]];
