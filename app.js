@@ -376,3 +376,259 @@ function renderTacticsBoard() {
 
   const cur = startingXI[selectedSlot] || startingXI[0];
   if (el('selectedPlayerLabel')) {
+    el('selectedPlayerLabel').textContent = `#${cur.number} ${cur.name} · ตำแหน่ง: ${cur.role} (${cur.rating})`;
+  }
+  if (roleButtons) {
+    roleButtons.innerHTML = ROLES
+      .map(r => `<button type="button" class="secondary sm ${cur.role === r ? 'active-pos' : ''}" data-role="${r}">${r}</button>`)
+      .join('');
+    roleButtons.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        cur.role = btn.dataset.role;
+        scene3d?.setCustomPositions(0, startingXI);
+        renderTacticsBoard();
+      });
+    });
+  }
+  if (xiList) {
+    xiList.innerHTML = startingXI
+      .map((p, idx) => `<div class="squad-item ${idx === selectedSlot ? 'active' : ''}" data-xi="${idx}"><span><b class="squad-pos">${p.role}</b> #${p.number} ${p.name}</span><span class="muted">${p.rating}</span></div>`)
+      .join('');
+    xiList.querySelectorAll('.squad-item').forEach(item => {
+      item.addEventListener('click', () => {
+        selectedSlot = Number(item.dataset.xi);
+        renderTacticsBoard();
+      });
+    });
+  }
+  if (benchList) {
+    benchList.innerHTML = benchSquad
+      .map((b, idx) => `<div class="squad-item" data-bench="${idx}"><span><b class="squad-pos">${b.role}</b> #${b.number} ${b.name}</span><span class="muted">${b.rating} · เปลี่ยน</span></div>`)
+      .join('');
+    benchList.querySelectorAll('.squad-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const bIdx = Number(item.dataset.bench);
+        const sub = benchSquad[bIdx];
+        if (!sub) return;
+        const outgoing = startingXI[selectedSlot];
+        startingXI[selectedSlot] = { ...outgoing, number: sub.number, name: sub.name, role: sub.role, rating: sub.rating, label: String(sub.number) };
+        benchSquad[bIdx] = { ...sub, number: outgoing.number, name: outgoing.name, role: outgoing.role, rating: outgoing.rating, label: String(outgoing.number) };
+        scene3d?.setCustomPositions(0, startingXI);
+        appendLog(`เปลี่ยนตัว: ส่ง #${sub.number} ${sub.name} (${sub.role}) แทน #${outgoing.number} ${outgoing.name}`);
+        renderTacticsBoard();
+      });
+    });
+  }
+}
+
+function pickScorer(clubId) {
+  const sq = SQUADS_BY_CLUB[clubId];
+  if (!sq || !sq.starting.length) return 'กองหน้า';
+  const pool = sq.starting.slice(1);
+  const chosen = pool[Math.floor(Math.random() * pool.length)];
+  return `#${chosen.number} ${chosen.name}`;
+}
+
+function simulateMinuteEvents(gameMinute) {
+  const mentality = el('tacticMentality')?.value || 'balanced';
+  const homeAttFactor = (matchState.homeClub.att - matchState.awayClub.def) * 0.008 + (mentality === 'attack' ? 0.08 : mentality === 'defensive' ? -0.06 : 0);
+  const homeChance = Math.max(0.28, Math.min(0.72, 0.5 + homeAttFactor));
+  const side = Math.random() < homeChance ? 0 : 1;
+
+  matchState.totalPossessionTicks += 1;
+  if (side === 0) matchState.homePossessionTicks += 1;
+  const posPct = Math.round((matchState.homePossessionTicks / matchState.totalPossessionTicks) * 100);
+  scene3d?.triggerEvent('possession', side, posPct);
+
+  if (Math.random() < 0.22) {
+    if (side === 0) matchState.homeShots += 1;
+    else matchState.awayShots += 1;
+    const isGoal = Math.random() < 0.26;
+    const club = side === 0 ? matchState.homeClub : matchState.awayClub;
+    const playerLabel = pickScorer(club.id);
+    if (isGoal) {
+      if (side === 0) matchState.homeScore += 1;
+      else matchState.awayScore += 1;
+      scene3d?.triggerEvent('goal', side, posPct);
+      appendLog(`${gameMinute}' ประตู!! ${playerLabel} (${club.name}) ยิงเข้าประตู (${matchState.homeScore} - ${matchState.awayScore})`);
+    } else {
+      scene3d?.triggerEvent('shot', side, posPct);
+      appendLog(`${gameMinute}' ${playerLabel} (${club.name}) ได้ลุ้นยิง`);
+    }
+    updateHUD();
+  }
+}
+
+let simInterval = null;
+let lastTickMs = performance.now();
+
+function startMatchLoop() {
+  if (simInterval) clearInterval(simInterval);
+  lastTickMs = performance.now();
+  simInterval = setInterval(() => {
+    const now = performance.now();
+    const dt = Math.min(0.25, (now - lastTickMs) / 1000);
+    lastTickMs = now;
+    if (matchState.paused || matchState.phase === 'full_time') return;
+    matchState.phaseElapsed += dt * matchState.speed;
+
+    if (matchState.phase === 'first_half') {
+      const p = Math.min(1, matchState.phaseElapsed / HALF_REAL_SECONDS);
+      const gameSec = p * 45 * 60;
+      if (el('matchClock')) el('matchClock').textContent = formatMMSS(gameSec);
+      const curMin = Math.floor(gameSec / 60);
+      if (curMin > matchState.lastWholeMinute) {
+        matchState.lastWholeMinute = curMin;
+        simulateMinuteEvents(curMin);
+      }
+      if (matchState.phaseElapsed >= HALF_REAL_SECONDS) {
+        matchState.phase = 'halftime';
+        matchState.phaseElapsed = 0;
+        if (el('matchClock')) el('matchClock').textContent = '45:00 (HT 01:30)';
+        scene3d?.setMatchPhase?.('halftime');
+        appendLog('หมดเวลาครึ่งแรก (45:00) — พักครึ่ง 1.5 นาที');
+      }
+    } else if (matchState.phase === 'halftime') {
+      const remain = Math.max(0, HALFTIME_REAL_SECONDS - matchState.phaseElapsed);
+      if (el('matchClock')) el('matchClock').textContent = `HT ${formatMMSS(remain)}`;
+      if (matchState.phaseElapsed >= HALFTIME_REAL_SECONDS) {
+        matchState.phase = 'second_half';
+        matchState.phaseElapsed = 0;
+        matchState.lastWholeMinute = 45;
+        if (el('matchClock')) el('matchClock').textContent = '45:00';
+        scene3d?.setMatchPhase?.('second_half');
+        appendLog('เริ่มครึ่งหลังแล้ว (45:00 - 90:00)');
+      }
+    } else if (matchState.phase === 'second_half') {
+      const p = Math.min(1, matchState.phaseElapsed / HALF_REAL_SECONDS);
+      const gameSec = (45 + p * 45) * 60;
+      if (el('matchClock')) el('matchClock').textContent = formatMMSS(gameSec);
+      const curMin = Math.floor(gameSec / 60);
+      if (curMin > matchState.lastWholeMinute) {
+        matchState.lastWholeMinute = curMin;
+        simulateMinuteEvents(curMin);
+      }
+      if (matchState.phaseElapsed >= HALF_REAL_SECONDS) {
+        matchState.phase = 'full_time';
+        if (el('matchClock')) el('matchClock').textContent = '90:00 (FT)';
+        scene3d?.setMatchPhase?.('full_time');
+        appendLog(`หมดเวลาการแข่งขัน! ${matchState.homeClub.name} ${matchState.homeScore} - ${matchState.awayScore} ${matchState.awayClub.name}`);
+      }
+    }
+  }, 100);
+}
+
+function enterLobby() {
+  el('auth')?.classList.add('hidden');
+  el('lobby')?.classList.remove('hidden');
+  el('matchStage')?.classList.add('hidden');
+}
+
+async function openSoloMatch() {
+  const chosenId = el('club')?.value || 'mancity';
+  matchState.homeClub = CLUBS.find(c => c.id === chosenId) || CLUBS[0];
+  const pool = CLUBS.filter(c => c.id !== matchState.homeClub.id);
+  matchState.awayClub = pool[Math.floor(Math.random() * pool.length)] || CLUBS[1];
+
+  loadClubSquadIntoTactics(matchState.homeClub.id);
+
+  el('auth')?.classList.add('hidden');
+  el('lobby')?.classList.add('hidden');
+  el('currentRoom')?.classList.add('hidden');
+  el('matchStage')?.classList.remove('hidden');
+  el('exitSolo')?.classList.remove('hidden');
+
+  if (el('matchTitle')) el('matchTitle').textContent = `${matchState.homeClub.name} vs ${matchState.awayClub.name}`;
+  if (el('matchSub')) el('matchSub').textContent = `${matchState.homeClub.league} · ครึ่งละ 3.5 นาที · พักครึ่ง 1.5 นาที · 90 นาทีในเกม`;
+
+  matchState.phase = 'first_half';
+  matchState.phaseElapsed = 0;
+  matchState.lastWholeMinute = 0;
+  matchState.paused = false;
+  matchState.homeScore = 0;
+  matchState.awayScore = 0;
+  matchState.homeShots = 0;
+  matchState.awayShots = 0;
+  matchState.homePossessionTicks = 0;
+  matchState.totalPossessionTicks = 0;
+  if (el('eventLog')) el('eventLog').innerHTML = '';
+  if (el('matchClock')) el('matchClock').textContent = '00:00';
+  updateHUD();
+  renderTacticsBoard();
+
+  scene3d?.dispose();
+  const canvasBox = el('matchCanvas') || document.querySelector('#matchStage canvas') || el('matchStage');
+  scene3d = await create3DMatch(canvasBox, {
+    homeClub: matchState.homeClub.id,
+    awayClub: matchState.awayClub.id
+  });
+  scene3d.setCustomPositions(0, startingXI);
+  startMatchLoop();
+}
+
+function bindEvents() {
+  try {
+    populateClubs();
+  } catch (err) {
+    console.error('populateClubs error:', err);
+  }
+
+  document.addEventListener('click', (e) => {
+    const authBtn = e.target.closest('#loginBtn, #signupBtn, #guestBtn, [data-action="login"], [data-action="signup"]');
+    if (authBtn) {
+      e.preventDefault();
+      enterLobby();
+      return;
+    }
+
+    const soloBtn = e.target.closest('#soloPlay, #startSolo, #playSolo, #playBtn, #startGame, [data-action="solo-play"]');
+    if (soloBtn) {
+      e.preventDefault();
+      openSoloMatch().catch((err) => {
+        console.error(err);
+        showNotice(`เปิดสนามไม่สำเร็จ: ${err.message}`);
+      });
+    }
+  });
+
+  el('exitSolo')?.addEventListener('click', () => {
+    if (simInterval) clearInterval(simInterval);
+    scene3d?.dispose();
+    scene3d = null;
+    el('matchStage')?.classList.add('hidden');
+    el('lobby')?.classList.remove('hidden');
+  });
+
+  el('resetCamera')?.addEventListener('click', () => scene3d?.resetCamera());
+  el('pauseMatch')?.addEventListener('click', () => {
+    matchState.paused = !matchState.paused;
+    if (el('pauseMatch')) el('pauseMatch').textContent = matchState.paused ? 'เล่นต่อ' : 'พักการแข่งขัน';
+  });
+  el('speedMatch')?.addEventListener('click', () => {
+    matchState.speed = matchState.speed === 1 ? 2 : matchState.speed === 2 ? 4 : 1;
+    if (el('speedMatch')) el('speedMatch').textContent = `ความเร็ว x${matchState.speed}`;
+  });
+  el('restartMatch')?.addEventListener('click', () => {
+    openSoloMatch().catch((err) => showNotice(`เริ่มใหม่ไม่สำเร็จ: ${err.message}`));
+  });
+  el('tacticMentality')?.addEventListener('change', renderTacticsBoard);
+
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.preset;
+      if (PRESETS[key]) {
+        const currentClubId = matchState.homeClub?.id || el('club')?.value || 'mancity';
+        loadClubSquadIntoTactics(currentClubId, key);
+        scene3d?.setCustomPositions(0, startingXI);
+        renderTacticsBoard();
+      }
+    });
+  });
+
+  if (el('auth') && el('lobby') && el('lobby').classList.contains('hidden')) {
+    el('auth').classList.add('hidden');
+    el('lobby').classList.remove('hidden');
+  }
+}
+
+bindEvents();
