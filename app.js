@@ -128,12 +128,15 @@ for (const [league, rows] of Object.entries(RAW_CLUBS_BY_LEAGUE)) {
   for (const [id, name, att, mid, def] of rows) {
     CLUBS.push({ id, name, league, att, mid, def });
     const roles = ['GK', 'LB', 'CB', 'CB', 'RB', 'LMF', 'CMF', 'CMF', 'RMF', 'CF', 'CF'];
-    const starting = roles.map((role, i) => ({
-      number: i + 1,
-      name: NAME_POOL[(cIdx * 5 + i) % NAME_POOL.length],
-      role,
-      rating: Math.max(68, Math.min(94, (role === 'GK' ? def : role.includes('B') ? def : role.includes('F') && role !== 'CF' ? mid : role === 'CF' ? att : mid) + ((i % 3) - 1)))
-    }));
+    const starting = roles.map((role, i) => {
+      const baseRating = role === 'GK' ? def : role.includes('B') ? def : role === 'CF' ? att : mid;
+      return {
+        number: i + 1,
+        name: NAME_POOL[(cIdx * 5 + i) % NAME_POOL.length],
+        role,
+        rating: Math.max(68, Math.min(94, baseRating + ((i % 3) - 1)))
+      };
+    });
     const bench = ['GK', 'CB', 'CMF', 'AMF', 'CF'].map((role, b) => ({
       number: 12 + b,
       name: NAME_POOL[(cIdx * 7 + b + 11) % NAME_POOL.length],
@@ -330,4 +333,46 @@ function renderTacticsBoard() {
   const roleButtons = el('roleButtons');
   if (!board || startingXI.length === 0) return;
 
-  board.querySelector
+  board.querySelectorAll('.player-pin').forEach(n => n.remove());
+  startingXI.forEach((p, idx) => {
+    const pin = document.createElement('div');
+    pin.className = `player-pin ${p.role === 'GK' ? 'gk' : ''} ${idx === selectedSlot ? 'selected' : ''}`;
+    pin.style.left = `${p.x * 100}%`;
+    pin.style.top = `${p.y * 100}%`;
+    pin.title = `#${p.number} ${p.name} (${p.role} · ${p.rating})`;
+    pin.textContent = p.label;
+
+    const tag = document.createElement('span');
+    tag.className = 'pos-tag';
+    tag.textContent = p.role;
+    pin.appendChild(tag);
+
+    pin.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      selectedSlot = idx;
+      pin.classList.add('dragging');
+      pin.setPointerCapture(e.pointerId);
+      renderTacticsBoard();
+
+      const onMove = (ev) => {
+        const rect = board.getBoundingClientRect();
+        p.x = Math.max(0.05, Math.min(0.95, (ev.clientX - rect.left) / rect.width));
+        p.y = Math.max(0.06, Math.min(0.94, (ev.clientY - rect.top) / rect.height));
+        pin.style.left = `${p.x * 100}%`;
+        pin.style.top = `${p.y * 100}%`;
+      };
+      const onUp = () => {
+        pin.classList.remove('dragging');
+        pin.removeEventListener('pointermove', onMove);
+        pin.removeEventListener('pointerup', onUp);
+        scene3d?.setCustomPositions(0, startingXI);
+        renderTacticsBoard();
+      };
+      pin.addEventListener('pointermove', onMove);
+      pin.addEventListener('pointerup', onUp);
+    });
+    board.appendChild(pin);
+  });
+
+  const cur = startingXI[selectedSlot] || startingXI[0];
+  if (el('selectedPlayerLabel')) {
