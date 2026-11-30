@@ -449,8 +449,9 @@ export async function create3DMatch(container, options = {}) {
 
   let matchPhase = 'first_half'; // 'first_half' | 'halftime' | 'second_half' | 'full_time'
 
+  // ฟิสิกส์ของลูกบอลแบบตรงไปตรงมา: ล็อกจุดส่งครั้งเดียว ลดความเร็วปลายทาง (easeOut) และบุกเข้าเขตโทษก่อนยิง
   const sim = {
-    phase: 'play', // 'play' | 'pass' | 'shot' | 'goal_celebrate' | 'kickoff_setup'
+    phase: 'play', // 'play' | 'pass' | 'attack_build' | 'shot' | 'goal_celebrate' | 'kickoff_setup'
     phaseTimer: 0,
     possessingTeam: 0,
     nextKickoffTeam: 1,
@@ -459,8 +460,10 @@ export async function create3DMatch(container, options = {}) {
     passFrom: new THREE.Vector3(0, BALL_RADIUS, 0),
     passTo: new THREE.Vector3(0, BALL_RADIUS, 0),
     passProgress: 0,
-    passDuration: 0.55,
-    dribbleTimer: 1.6,
+    passDuration: 0.75,
+    dribbleTimer: 1.8,
+    pendingShotSide: 0,
+    pendingShotIsGoal: false,
     shotSide: 0,
     shotStart: new THREE.Vector3(0, BALL_RADIUS, 0),
     shotEnd: new THREE.Vector3(0, BALL_RADIUS, 0)
@@ -500,21 +503,23 @@ export async function create3DMatch(container, options = {}) {
   function startPass(fromPlayer, toPlayer) {
     if (!fromPlayer || !toPlayer || fromPlayer === toPlayer) return;
     const dir = sim.possessingTeam === 0 ? 1 : -1;
+    // ล็อกจุดส่งจากตำแหน่งปัจจุบันของเพื่อนร่วมทีม + ระยะก้าวสั้นๆ ไม่เปลี่ยนทิศกลางคัน
+    const destX = Math.max(-29, Math.min(29, toPlayer.root.position.x + dir * 1.1));
+    const destZ = Math.max(-18.5, Math.min(18.5, toPlayer.root.position.z));
+
     sim.phase = 'pass';
     sim.passTarget = toPlayer;
     sim.carrier = null;
     sim.passFrom.set(ballGroup.position.x, BALL_RADIUS, ballGroup.position.z);
-    sim.passTo.set(
-      Math.max(-30, Math.min(30, toPlayer.root.position.x + dir * 1.8)),
-      BALL_RADIUS,
-      Math.max(-19, Math.min(19, toPlayer.root.position.z))
-    );
+    sim.passTo.set(destX, BALL_RADIUS, destZ);
+
     const dist = Math.hypot(sim.passTo.x - sim.passFrom.x, sim.passTo.z - sim.passFrom.z);
-    sim.passDuration = Math.max(0.32, Math.min(0.8, dist / 34));
+    // ความเร็วส่งบอลสมจริง (~16.5 หน่วย/วิ)
+    sim.passDuration = Math.max(0.45, Math.min(1.25, dist / 16.5));
     sim.passProgress = 0;
   }
 
-  function startShot(side, isGoal) {
+  function executeShotFromAttack(side, isGoal) {
     sim.shotSide = side;
     sim.carrier = null;
     sim.passTarget = null;
@@ -523,12 +528,31 @@ export async function create3DMatch(container, options = {}) {
     const dir = side === 0 ? 1 : -1;
     sim.shotStart.set(ballGroup.position.x, BALL_RADIUS, ballGroup.position.z);
     if (isGoal) {
-      sim.shotEnd.set(dir * 34.4, 0.85, (Math.random() - 0.5) * 4.2);
+      sim.shotEnd.set(dir * 34.3, 0.72, (Math.random() - 0.5) * 3.8);
       sim.nextKickoffTeam = side === 0 ? 1 : 0;
     } else {
-      const zMiss = Math.random() < 0.5 ? (Math.random() - 0.5) * 5.2 : (Math.random() < 0.5 ? -4.6 : 4.6);
-      sim.shotEnd.set(dir * 32.8, BALL_RADIUS, zMiss);
+      const zMiss = Math.random() < 0.5 ? (Math.random() - 0.5) * 4.8 : (Math.random() < 0.5 ? -4.5 : 4.5);
+      sim.shotEnd.set(dir * 32.6, BALL_RADIUS, zMiss);
     }
+  }
+
+  function queueAttackThenShot(side, isGoal) {
+    if (matchPhase === 'halftime' || matchPhase === 'full_time') return;
+    sim.possessingTeam = side;
+    const dir = side === 0 ? 1 : -1;
+    const attackers = activeTeam(side).filter(p => !p.keeper);
+    const shooter = attackers.find(p => ['CF', 'LWF', 'RWF', 'AMF'].includes(p.role)) || attackers[0];
+
+    if (shooter) {
+      // พาบอลขึ้นไปหน้ากรอบเขตโทษก่อนแล้วยิง
+      shooter.targetX = dir * 19.5;
+      shooter.targetZ = (Math.random() - 0.5) * 9.0;
+      sim.carrier = shooter;
+    }
+    sim.pendingShotSide = side;
+    sim.pendingShotIsGoal = isGoal;
+    sim.phase = 'attack_build';
+    sim.phaseTimer = 0;
   }
 
   function setCustomPositions(team, listOrCoords) {
@@ -585,9 +609,9 @@ export async function create3DMatch(container, options = {}) {
   function triggerEvent(type, side, possessionHome = 50) {
     if (matchPhase === 'halftime' || matchPhase === 'full_time') return;
     if (type === 'goal') {
-      startShot(side, true);
+      queueAttackThenShot(side, true);
     } else if (type === 'shot') {
-      startShot(side, false);
+      queueAttackThenShot(side, false);
     } else if (sim.phase === 'play') {
       sim.possessingTeam = Math.random() * 100 < possessionHome ? 0 : 1;
     }
@@ -614,19 +638,21 @@ export async function create3DMatch(container, options = {}) {
     const dt = Math.min(0.05, clock.getDelta());
 
     if (matchPhase === 'first_half' || matchPhase === 'second_half') {
-      if (!sim.carrier || sim.carrier.sentOff || !sim.carrier.root.visible) {
+      if (!sim.carrier && sim.phase !== 'pass' && sim.phase !== 'shot' && sim.phase !== 'goal_celebrate' && sim.phase !== 'kickoff_setup') {
         const outfield = activeTeam(sim.possessingTeam).filter(p => !p.keeper);
         sim.carrier = outfield[0] || activeTeam(sim.possessingTeam)[0] || null;
       }
 
       if (sim.phase === 'goal_celebrate') {
         sim.phaseTimer += dt;
-        const ballP = Math.min(1, sim.phaseTimer / 0.45);
-        ballGroup.position.lerpVectors(sim.shotStart, sim.shotEnd, ballP);
-        ballGroup.position.y = BALL_RADIUS + Math.sin(ballP * Math.PI) * 0.9;
-        ballMesh.rotation.x += dt * 18;
+        const rawP = Math.min(1, sim.phaseTimer / 0.65);
+        // ชะลอปลายทางตามกฎแรงเสียดทาน/ตาข่าย
+        const easedP = 1 - Math.pow(1 - rawP, 2);
+        ballGroup.position.lerpVectors(sim.shotStart, sim.shotEnd, easedP);
+        ballGroup.position.y = BALL_RADIUS + Math.sin(rawP * Math.PI) * 0.65;
+        ballMesh.rotation.x += dt * 14 * (1 - rawP * 0.6);
 
-        if (sim.phaseTimer >= 1.5) {
+        if (sim.phaseTimer >= 1.65) {
           sim.phase = 'kickoff_setup';
           sim.phaseTimer = 0;
           startKickoffFormation(sim.nextKickoffTeam);
@@ -636,16 +662,17 @@ export async function create3DMatch(container, options = {}) {
         ballGroup.position.set(0, BALL_RADIUS, 0);
         if (sim.phaseTimer >= 0.85) {
           sim.phase = 'play';
-          sim.dribbleTimer = 1.3;
+          sim.dribbleTimer = 1.4;
         }
       } else if (sim.phase === 'shot') {
         sim.phaseTimer += dt;
-        const p = Math.min(1, sim.phaseTimer / 0.5);
-        ballGroup.position.lerpVectors(sim.shotStart, sim.shotEnd, p);
-        ballGroup.position.y = BALL_RADIUS + Math.sin(p * Math.PI) * 0.18;
-        ballMesh.rotation.x += dt * 18;
+        const rawP = Math.min(1, sim.phaseTimer / 0.65);
+        const easedP = 1 - Math.pow(1 - rawP, 2);
+        ballGroup.position.lerpVectors(sim.shotStart, sim.shotEnd, easedP);
+        ballGroup.position.y = BALL_RADIUS + Math.sin(rawP * Math.PI) * 0.14;
+        ballMesh.rotation.x += dt * 14 * (1 - rawP * 0.6);
 
-        if (sim.phaseTimer >= 1.15) {
+        if (sim.phaseTimer >= 1.2) {
           const opp = sim.shotSide === 0 ? 1 : 0;
           sim.possessingTeam = opp;
           const gk = activeTeam(opp).find(pl => pl.keeper) || activeTeam(opp)[0];
@@ -654,56 +681,83 @@ export async function create3DMatch(container, options = {}) {
             ballGroup.position.set(gk.root.position.x + (opp === 0 ? 0.6 : -0.6), BALL_RADIUS, gk.root.position.z);
           }
           sim.phase = 'play';
-          sim.dribbleTimer = 1.0;
+          sim.dribbleTimer = 1.1;
         }
       } else if (sim.phase === 'pass' && sim.passTarget && !sim.passTarget.sentOff) {
         sim.passProgress += dt / sim.passDuration;
-        const tProg = Math.min(1, sim.passProgress);
+        const rawP = Math.min(1, sim.passProgress);
+        // เคลื่อนที่แบบตรงไปที่จุดหมายที่ล็อกไว้แล้วชะลอปลายทางเล็กน้อย (ไม่มีการหักโค้งกลางคัน)
+        const easedP = 1 - Math.pow(1 - rawP, 1.6);
         const prevX = ballGroup.position.x;
         const prevZ = ballGroup.position.z;
-        ballGroup.position.lerpVectors(sim.passFrom, sim.passTo, tProg);
-        ballGroup.position.y = BALL_RADIUS;
-        ballMesh.rotation.z -= (ballGroup.position.x - prevX) * 2.2;
-        ballMesh.rotation.x += (ballGroup.position.z - prevZ) * 2.2;
 
-        if (tProg >= 1) {
+        ballGroup.position.lerpVectors(sim.passFrom, sim.passTo, easedP);
+        ballGroup.position.y = BALL_RADIUS;
+
+        const moveDist = Math.hypot(ballGroup.position.x - prevX, ballGroup.position.z - prevZ);
+        ballMesh.rotation.z -= (ballGroup.position.x - prevX) * 1.9;
+        ballMesh.rotation.x += (ballGroup.position.z - prevZ) * 1.9;
+
+        if (rawP >= 1 || moveDist < 0.001 && rawP > 0.85) {
           sim.carrier = sim.passTarget;
           sim.passTarget = null;
           sim.phase = 'play';
-          sim.dribbleTimer = 1.2 + Math.random() * 0.9;
+          sim.dribbleTimer = 1.3 + Math.random() * 0.9;
         }
-      } else {
-        sim.dribbleTimer -= dt;
+      } else if (sim.phase === 'attack_build') {
+        sim.phaseTimer += dt;
         if (sim.carrier) {
           const dir = sim.possessingTeam === 0 ? 1 : -1;
-          const footX = sim.carrier.root.position.x + dir * 0.48;
+          const footX = sim.carrier.root.position.x + dir * 0.45;
           const footZ = sim.carrier.root.position.z;
           const dx = footX - ballGroup.position.x;
           const dz = footZ - ballGroup.position.z;
-          ballGroup.position.x += dx * Math.min(1, dt * 18);
-          ballGroup.position.z += dz * Math.min(1, dt * 18);
+          ballGroup.position.x += dx * Math.min(1, dt * 14);
+          ballGroup.position.z += dz * Math.min(1, dt * 14);
           ballGroup.position.y = BALL_RADIUS;
-          ballMesh.rotation.z -= dx * 2.4;
-          ballMesh.rotation.x += dz * 2.4;
+          ballMesh.rotation.z -= dx * 2.0;
+          ballMesh.rotation.x += dz * 2.0;
+
+          const distToGoalArea = Math.abs(sim.carrier.root.position.x - dir * 19.5);
+          if (distToGoalArea < 2.2 || sim.phaseTimer >= 1.1) {
+            executeShotFromAttack(sim.pendingShotSide, sim.pendingShotIsGoal);
+          }
+        } else {
+          executeShotFromAttack(sim.pendingShotSide, sim.pendingShotIsGoal);
+        }
+      } else {
+        // โหมดเลี้ยงบอลและตัดสินใจส่งบอลแบบเป็นธรรมชาติ
+        sim.dribbleTimer -= dt;
+        if (sim.carrier) {
+          const dir = sim.possessingTeam === 0 ? 1 : -1;
+          const footX = sim.carrier.root.position.x + dir * 0.45;
+          const footZ = sim.carrier.root.position.z;
+          const dx = footX - ballGroup.position.x;
+          const dz = footZ - ballGroup.position.z;
+          ballGroup.position.x += dx * Math.min(1, dt * 14);
+          ballGroup.position.z += dz * Math.min(1, dt * 14);
+          ballGroup.position.y = BALL_RADIUS;
+          ballMesh.rotation.z -= dx * 2.0;
+          ballMesh.rotation.x += dz * 2.0;
 
           if (sim.dribbleTimer <= 0) {
-            if (Math.random() < 0.2) {
+            if (Math.random() < 0.18) {
               const oppTeam = sim.possessingTeam === 0 ? 1 : 0;
               const oppList = activeTeam(oppTeam).filter(p => !p.keeper);
               if (oppList.length) {
                 sim.possessingTeam = oppTeam;
                 sim.carrier = oppList[Math.floor(Math.random() * oppList.length)];
               }
-              sim.dribbleTimer = 1.3 + Math.random() * 1.0;
+              sim.dribbleTimer = 1.4 + Math.random() * 1.0;
             } else {
               const mates = activeTeam(sim.possessingTeam).filter(p => !p.keeper && p !== sim.carrier);
               if (mates.length) {
-                const forward = mates.filter(m => (m.root.position.x - sim.carrier.root.position.x) * dir > -4);
+                const forward = mates.filter(m => (m.root.position.x - sim.carrier.root.position.x) * dir > -5);
                 const pool = forward.length ? forward : mates;
                 const chosen = pool[Math.floor(Math.random() * pool.length)];
                 startPass(sim.carrier, chosen);
               } else {
-                sim.dribbleTimer = 1.2;
+                sim.dribbleTimer = 1.3;
               }
             }
           }
@@ -729,39 +783,39 @@ export async function create3DMatch(container, options = {}) {
       const dir = p.team === 0 ? 1 : -1;
       const hasBallTeam = p.team === sim.possessingTeam;
 
-      if (matchPhase === 'halftime' || matchPhase === 'full_time' || sim.phase === 'kickoff_setup') {
-        // คง p.targetX, p.targetZ ตามที่จัดไว้
+      if (matchPhase === 'halftime' || matchPhase === 'full_time' || sim.phase === 'kickoff_setup' || (sim.phase === 'attack_build' && p === sim.carrier)) {
+        // รักษาเป้าหมายที่ตั้งไว้แล้ว
       } else if (p.keeper) {
         p.targetX = p.baseX + (hasBallTeam ? dir * 0.8 : -dir * 0.3);
         p.targetZ = Math.max(-2.8, Math.min(2.8, ballGroup.position.z * 0.22));
       } else if (p === sim.carrier) {
-        p.targetX = Math.max(-28, Math.min(28, p.root.position.x + dir * 3.2));
-        p.targetZ = Math.max(-18, Math.min(18, p.root.position.z));
+        p.targetX = Math.max(-27, Math.min(27, p.root.position.x + dir * 2.5));
+        p.targetZ = Math.max(-17.5, Math.min(17.5, p.root.position.z));
       } else if (p === sim.passTarget) {
-        p.targetX = Math.max(-28, Math.min(28, p.baseX + dir * 4.5));
+        p.targetX = Math.max(-28, Math.min(28, p.baseX + dir * 3.8));
         p.targetZ = Math.max(-18, Math.min(18, p.baseZ));
       } else if (p === presser && sim.phase !== 'goal_celebrate') {
-        p.targetX = Math.max(-30, Math.min(30, ballGroup.position.x - dir * 1.2));
-        p.targetZ = Math.max(-19, Math.min(19, ballGroup.position.z));
+        p.targetX = Math.max(-29, Math.min(29, ballGroup.position.x - dir * 1.3));
+        p.targetZ = Math.max(-18.5, Math.min(18.5, ballGroup.position.z));
       } else {
-        const shiftX = ballGroup.position.x * 0.2;
+        const shiftX = ballGroup.position.x * 0.18;
         const roleShift = hasBallTeam
-          ? (['CF', 'LWF', 'RWF', 'AMF'].includes(p.role) ? dir * 4.5 : ['CMF', 'LMF', 'RMF'].includes(p.role) ? dir * 2.2 : dir * 0.8)
-          : (['CF', 'LWF', 'RWF'].includes(p.role) ? -dir * 1.2 : -dir * 2.8);
-        p.targetX = Math.max(-31, Math.min(31, p.baseX + shiftX + roleShift));
-        p.targetZ = Math.max(-20, Math.min(20, p.baseZ + ballGroup.position.z * 0.14));
+          ? (['CF', 'LWF', 'RWF', 'AMF'].includes(p.role) ? dir * 4.2 : ['CMF', 'LMF', 'RMF'].includes(p.role) ? dir * 2.0 : dir * 0.7)
+          : (['CF', 'LWF', 'RWF'].includes(p.role) ? -dir * 1.0 : -dir * 2.5);
+        p.targetX = Math.max(-30, Math.min(30, p.baseX + shiftX + roleShift));
+        p.targetZ = Math.max(-19.5, Math.min(19.5, p.baseZ + ballGroup.position.z * 0.12));
       }
 
       const dx = p.targetX - p.root.position.x;
       const dz = p.targetZ - p.root.position.z;
       const dist = Math.hypot(dx, dz);
 
-      const speed = (p === sim.carrier || p === presser || p === sim.passTarget) ? 5.2 : 3.4;
+      const speed = (p === sim.carrier || p === presser || p === sim.passTarget) ? 4.8 : 3.2;
       if (dist > 0.08) {
         const step = Math.min(dist, speed * dt);
         p.root.position.x += (dx / dist) * step;
         p.root.position.z += (dz / dist) * step;
-        p.walkCycle += step * 1.9;
+        p.walkCycle += step * 1.8;
       }
 
       const lookX = (matchPhase === 'halftime' || matchPhase === 'full_time' || sim.phase === 'kickoff_setup') ? 0 : ballGroup.position.x;
@@ -769,17 +823,17 @@ export async function create3DMatch(container, options = {}) {
       p.root.rotation.y = Math.atan2(lookX - p.root.position.x, lookZ - p.root.position.z);
 
       if (sim.phase === 'goal_celebrate' && p.team === sim.shotSide && !p.keeper) {
-        p.root.position.y = Math.abs(Math.sin(sim.phaseTimer * 9 + p.phase)) * 0.25;
-        p.upperBody.rotation.x = -0.12;
+        p.root.position.y = Math.abs(Math.sin(sim.phaseTimer * 8 + p.phase)) * 0.22;
+        p.upperBody.rotation.x = -0.1;
         p.limbs.forEach((limb) => {
-          limb.armPivot.rotation.x = Math.PI * 0.65;
+          limb.armPivot.rotation.x = Math.PI * 0.6;
           limb.legPivot.rotation.x = 0;
         });
       } else {
         p.root.position.y = 0;
         const moving = dist > 0.12;
-        const swing = moving ? 0.55 : 0.05;
-        p.upperBody.rotation.x = moving ? 0.14 : 0.06;
+        const swing = moving ? 0.5 : 0.05;
+        p.upperBody.rotation.x = moving ? 0.12 : 0.06;
         p.limbs.forEach((limb, j) => {
           const phase = p.walkCycle + j * Math.PI;
           limb.legPivot.rotation.x = Math.sin(phase) * swing;
