@@ -3,85 +3,6 @@ import { create3DMatch } from './match3d.js';
 const HALF_REAL_SECONDS = 3.5 * 60;      // 210 วินาที = ครึ่งละ 3.5 นาที
 const HALFTIME_REAL_SECONDS = 1.5 * 60;  // 90 วินาที = พักครึ่ง 1.5 นาที
 
-const BASE_SQUAD_TEMPLATES = [
-  {
-    gk: ['A. Becker', 'D. Raya', 'G. Vicario', 'M. Carnesecchi', 'L. Chevalier', 'R. Sanchez', 'A. Onana', 'G. Kobel', 'U. Simon', 'M. Maignan'],
-    def: ['V. van Dijk', 'W. Saliba', 'R. Dias', 'C. Romero', 'M. Guehi', 'J. Gvardiol', 'P. Torres', 'M. van de Ven', 'J. Timber', 'A. Robinson', 'S. Botman', 'E. Konsa'],
-    mid: ['M. Odegaard', 'R. Hernandez', 'A. Mac Allister', 'D. Rice', 'B. Fernandes', 'P. Foden', 'C. Palmer', 'M. Caicedo', 'B. Guimaraes', 'J. Maddison', 'Y. Tielemans', 'S. Tonali'],
-    att: ['E. Haaland', 'M. Salah', 'B. Saka', 'A. Isak', 'O. Watkins', 'K. Havertz', 'J. Bowen', 'M. Cunha', 'C. Gakpo', 'N. Jackson']
-  },
-  {
-    gk: ['T. Courtois', 'J. Garcia', 'J. Oblak', 'A. Remiro', 'D. Soria', 'F. Jorgensen', 'L. Junior', 'G. Mamardashvili', 'K. Casteels', 'O. Batalla'],
-    def: ['A. Rudiger', 'P. Cubarsi', 'J. Kounde', 'R. Le Normand', 'D. Hancko', 'M. Gutierrez', 'A. Vivian', 'I. Martinez', 'J. Gimenez', 'C. Starfelt', 'N. Molina', 'A. Balde'],
-    mid: ['J. Bellingham', 'Pedri Gonzalez', 'F. Valverde', 'Gavi Paez', 'F. de Jong', 'O. Sancet', 'A. Baena', 'I. Gundogan', 'L. Modric', 'Koke Resurreccion', 'M. Zubimendi', 'R. De Paul'],
-    att: ['K. Mbappe', 'V. Junior', 'L. Yamal', 'R. Lewandowski', 'J. Alvarez', 'N. Williams', 'A. Griezmann', 'R. Raphinha', 'S. Samu', 'I. Aspas']
-  },
-  {
-    gk: ['Y. Sommer', 'M. Carnesecchi', 'M. Di Gregorio', 'A. Meret', 'L. Skorupski', 'I. Provedel', 'V. Milinkovic', 'M. Svilar', 'W. Falcone', 'E. Caprile'],
-    def: ['A. Bastoni', 'B. Pavard', 'G. Bremer', 'A. Buongiorno', 'F. Dimarco', 'T. Hernandez', 'M. Mancini', 'R. Calafiori', 'P. Kalulu', 'S. Lucumi', 'D. Dumfries', 'E. Ndicka'],
-    mid: ['N. Barella', 'H. Calhanoglu', 'T. Reijnders', 'K. Thuram', 'S. McTominay', 'E. Ederson', 'M. Locatelli', 'L. Pellegrini', 'R. Orsolini', 'M. Zaccagni', 'K. Koopmeiners', 'A. Lookman'],
-    att: ['L. Martinez', 'R. Leao', 'M. Thuram', 'M. Retegui', 'D. Vlahovic', 'K. Kvaratskhelia', 'P. Dybala', 'C. Pulisic', 'A. Dovbyk', 'F. Thuram']
-  },
-  {
-    gk: ['G. Kobel', 'M. Neuer', 'P. Gulacsi', 'K. Casteels', 'O. Baumann', 'N. Atubolu', 'R. Zentner', 'M. Schwabe', 'L. Hradecky', 'F. Ronnow'],
-    def: ['N. Schlotterbeck', 'D. Upamecano', 'J. Tah', 'W. Orban', 'P. Hincapie', 'J. Frimpong', 'A. Davies', 'E. Tapsoba', 'M. Simakan', 'M. Mittelstadt', 'K. Kim', 'S. Schlotterbeck'],
-    mid: ['J. Kimmich', 'F. Wirtz', 'J. Musiala', 'X. Simons', 'A. Stiller', 'J. Brandt', 'E. Palacios', 'G. Xhaka', 'K. Adeyemi', 'D. Undav', 'A. Pavlovic', 'M. Sabitzer'],
-    att: ['H. Kane', 'S. Guirassy', 'L. Openda', 'B. Sesko', 'V. Boniface', 'M. Beier', 'T. Kleindienst', 'L. Sane', 'M. Olise', 'J. Burkardt']
-  },
-  {
-    gk: ['L. Chevalier', 'G. Donnarumma', 'G. Rulli', 'M. Bulka', 'L. Perri', 'E. Mvogo', 'S. Mandanda', 'B. Samba', 'J. Veloso', 'R. Restes'],
-    def: ['A. Hakimi', 'Marquinhos Correa', 'L. Balerdi', 'A. Santos', 'M. Diakite', 'N. Mendes', 'W. Pacho', 'D. Caleta-Car', 'M. Niakhate', 'J. Todibo', 'B. Beraldo', 'M. Gudmundsson'],
-    mid: ['V. Ferreira', 'J. Neves', 'E. Camara', 'A. Gomes', 'C. Tolisso', 'H. Bouaddi', 'P. Hojbjerg', 'M. Akliouche', 'R. Cherki', 'T. Almada', 'W. Zaire-Emery', 'K. Thuram'],
-    att: ['B. Barcola', 'J. David', 'M. Greenwood', 'L. Mikautadze', 'E. Guessand', 'O. Dembele', 'G. Ramos', 'A. Gouiri', 'M. Terrier', 'D. Doue']
-  }
-];
-
-function buildSquadForClub(clubId, index, att, mid, def) {
-  const tpl = BASE_SQUAD_TEMPLATES[index % BASE_SQUAD_TEMPLATES.length];
-  const pick = (arr, idx, fallback) => arr[(idx + index * 3) % arr.length] || fallback;
-
-  const xiRoles = [
-    { role: 'GK', rating: def },
-    { role: 'LB', rating: def - 1 },
-    { role: 'CB', rating: def + 1 },
-    { role: 'CB', rating: def },
-    { role: 'RB', rating: def - 1 },
-    { role: 'LMF', rating: mid },
-    { role: 'CMF', rating: mid + 1 },
-    { role: 'CMF', rating: mid },
-    { role: 'RMF', rating: mid },
-    { role: 'CF', rating: att + 1 },
-    { role: 'CF', rating: att }
-  ];
-
-  const starting = xiRoles.map((item, i) => {
-    let name = pick(tpl.mid, i, `Player ${i + 1}`);
-    if (item.role === 'GK') name = pick(tpl.gk, i, 'GK Player');
-    else if (['LB', 'CB', 'RB'].includes(item.role)) name = pick(tpl.def, i, 'DEF Player');
-    else if (['CF', 'LWF', 'RWF'].includes(item.role)) name = pick(tpl.att, i, 'ATT Player');
-
-    return {
-      number: i + 1,
-      name,
-      role: item.role,
-      rating: Math.max(68, Math.min(94, item.rating + ((i % 3) - 1)))
-    };
-  });
-
-  const benchRoles = ['GK', 'CB', 'CMF', 'AMF', 'CF'];
-  const bench = benchRoles.map((role, bIdx) => {
-    const pool = role === 'GK' ? tpl.gk : role === 'CB' ? tpl.def : role === 'CF' ? tpl.att : tpl.mid;
-    return {
-      number: 12 + bIdx,
-      name: pick(pool, bIdx + 4, `Sub ${bIdx + 1}`),
-      role,
-      rating: Math.max(66, Math.min(90, mid - 2 + bIdx))
-    };
-  });
-
-  return { clubId, starting, bench };
-}
-
 const RAW_CLUBS_BY_LEAGUE = {
   EPL: [
     ['mancity', 'Manchester City', 90, 89, 86],
@@ -191,15 +112,36 @@ const RAW_CLUBS_BY_LEAGUE = {
   ]
 };
 
+const NAME_POOL = [
+  'A. Becker', 'D. Raya', 'G. Vicario', 'V. van Dijk', 'W. Saliba', 'R. Dias',
+  'C. Romero', 'J. Gvardiol', 'M. Odegaard', 'D. Rice', 'R. Hernandez', 'B. Fernandes',
+  'P. Foden', 'C. Palmer', 'E. Haaland', 'M. Salah', 'B. Saka', 'A. Isak',
+  'K. Mbappe', 'V. Junior', 'J. Bellingham', 'L. Yamal', 'Pedri Gonzalez', 'F. Valverde',
+  'L. Martinez', 'R. Leao', 'N. Barella', 'H. Calhanoglu', 'H. Kane', 'F. Wirtz'
+];
+
 const CLUBS = [];
 const SQUADS_BY_CLUB = {};
 
-let globalClubIdx = 0;
+let cIdx = 0;
 for (const [league, rows] of Object.entries(RAW_CLUBS_BY_LEAGUE)) {
   for (const [id, name, att, mid, def] of rows) {
     CLUBS.push({ id, name, league, att, mid, def });
-    SQUADS_BY_CLUB[id] = buildSquadForClub(id, globalClubIdx, att, mid, def);
-    globalClubIdx++;
+    const roles = ['GK', 'LB', 'CB', 'CB', 'RB', 'LMF', 'CMF', 'CMF', 'RMF', 'CF', 'CF'];
+    const starting = roles.map((role, i) => ({
+      number: i + 1,
+      name: NAME_POOL[(cIdx * 5 + i) % NAME_POOL.length],
+      role,
+      rating: Math.max(68, Math.min(94, (role === 'GK' ? def : role.includes('B') ? def : role.includes('F') && role !== 'CF' ? mid : role === 'CF' ? att : mid) + ((i % 3) - 1)))
+    }));
+    const bench = ['GK', 'CB', 'CMF', 'AMF', 'CF'].map((role, b) => ({
+      number: 12 + b,
+      name: NAME_POOL[(cIdx * 7 + b + 11) % NAME_POOL.length],
+      role,
+      rating: Math.max(66, Math.min(90, mid - 2 + b))
+    }));
+    SQUADS_BY_CLUB[id] = { starting, bench };
+    cIdx++;
   }
 }
 
@@ -272,7 +214,6 @@ const PRESETS = {
 };
 
 const ROLES = ['GK', 'CB', 'LB', 'RB', 'LWB', 'RWB', 'DMF', 'CMF', 'LMF', 'RMF', 'AMF', 'LWF', 'RWF', 'CF'];
-
 const el = (id) => document.getElementById(id);
 
 function showNotice(msg) {
@@ -325,32 +266,11 @@ const matchState = {
 function loadClubSquadIntoTactics(clubId, presetKey = '4-4-2') {
   const sq = SQUADS_BY_CLUB[clubId] || SQUADS_BY_CLUB.mancity;
   const coords = PRESETS[presetKey] || PRESETS['4-4-2'];
-
   startingXI = sq.starting.map((p, idx) => {
     const c = coords[idx] || coords[coords.length - 1];
-    return {
-      slot: idx,
-      number: p.number,
-      name: p.name,
-      role: p.role,
-      rating: p.rating,
-      label: String(p.number),
-      x: c.x,
-      y: c.y
-    };
+    return { ...p, label: String(p.number), x: c.x, y: c.y };
   });
-
-  benchSquad = sq.bench.map((b, idx) => ({
-    slot: idx,
-    number: b.number,
-    name: b.name,
-    role: b.role,
-    rating: b.rating,
-    label: String(b.number),
-    x: 0.5,
-    y: 0.5
-  }));
-
+  benchSquad = sq.bench.map((b) => ({ ...b, label: String(b.number), x: 0.5, y: 0.5 }));
   selectedSlot = 0;
 }
 
@@ -360,18 +280,17 @@ function updateRosterPreview() {
   const club = CLUBS.find(c => c.id === clubId) || CLUBS[0];
   const sq = SQUADS_BY_CLUB[club.id];
   if (!preview) return;
-
   const topNames = sq ? sq.starting.slice(0, 6).map(p => `#${p.number} ${p.name} (${p.role})`).join(', ') : '';
-  preview.textContent = `${club.name} [${club.league}] · ATT ${club.att} · MID ${club.mid} · DEF ${club.def} · ตัวจริง: ${topNames} · ฐานข้อมูลทั้งหมด ${CLUBS.length} ทีม (5 ลีกใหญ่)`;
+  preview.textContent = `${club.name} [${club.league}] · ATT ${club.att} · MID ${club.mid} · DEF ${club.def} · ตัวจริง: ${topNames} · ครบ ${CLUBS.length} ทีม (5 ลีกใหญ่)`;
 }
 
 function populateClubs() {
   const filter = el('leagueFilter');
   const clubSelect = el('club');
-  if (!filter || !clubSelect) return;
+  if (!clubSelect) return;
 
   const renderOptions = () => {
-    const league = filter.value || 'ALL';
+    const league = filter?.value || 'ALL';
     const list = league === 'ALL' ? CLUBS : CLUBS.filter(c => c.league === league);
     clubSelect.innerHTML = list
       .map((c, idx) => `<option value="${c.id}">${idx + 1}. ${c.name} (${c.league})</option>`)
@@ -383,13 +302,12 @@ function populateClubs() {
     updateRosterPreview();
   };
 
-  filter.addEventListener('change', renderOptions);
+  filter?.addEventListener('change', renderOptions);
   clubSelect.addEventListener('change', () => {
     loadClubSquadIntoTactics(clubSelect.value);
     renderTacticsBoard();
     updateRosterPreview();
   });
-
   renderOptions();
 }
 
@@ -397,4 +315,19 @@ function updateHUD() {
   if (el('scorePill')) el('scorePill').textContent = `${matchState.homeScore} - ${matchState.awayScore}`;
   if (el('shotsStat')) el('shotsStat').textContent = `${matchState.homeShots} - ${matchState.awayShots}`;
   const homePos = matchState.totalPossessionTicks > 0
-    ? Math.round((matchState.homePoss
+    ? Math.round((matchState.homePossessionTicks / matchState.totalPossessionTicks) * 100)
+    : 50;
+  if (el('possessionStat')) el('possessionStat').textContent = `${homePos}% - ${100 - homePos}%`;
+  if (el('cardsStat')) {
+    el('cardsStat').textContent = `${matchState.homeYellow}/${matchState.homeRed} - ${matchState.awayYellow}/${matchState.awayRed}`;
+  }
+}
+
+function renderTacticsBoard() {
+  const board = el('pitchBoard');
+  const xiList = el('startingXIList');
+  const benchList = el('benchList');
+  const roleButtons = el('roleButtons');
+  if (!board || startingXI.length === 0) return;
+
+  board.querySelector
