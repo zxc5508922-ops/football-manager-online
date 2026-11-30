@@ -8,13 +8,14 @@
     :root{color-scheme:dark;--bg:#0b1510;--panel:#132219;--line:#294131;--text:#f1f5f2;--muted:#a6b7ab;--green:#9be15d}
     *{box-sizing:border-box}
     body{margin:0;background:radial-gradient(circle at top,#173323,#0b1510 60%);color:var(--text);font:15px/1.5 system-ui,-apple-system,sans-serif;min-height:100vh}
-    .wrap{max-width:1140px;margin:auto;padding:20px}
+    .wrap{max-width:1180px;margin:auto;padding:20px}
     .hero,.panel{border:1px solid var(--line);border-radius:16px;background:rgba(19,34,25,.94);padding:20px;margin-bottom:16px;box-shadow:0 12px 30px rgba(0,0,0,.28)}
     .hero{background:linear-gradient(125deg,#1a4d30,#112218)}
     .eyebrow{font-size:11px;letter-spacing:2px;color:var(--green);font-weight:700}
     h1{font-size:clamp(24px,4.5vw,38px);margin:6px 0}
     .muted{color:var(--muted);font-size:13px}
     .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
     .field{display:block;font-size:13px;margin:10px 0}
     input,select{width:100%;padding:11px 12px;border-radius:9px;border:1px solid var(--line);background:#0c1811;color:var(--text);margin-top:5px;font:inherit}
     button{border:0;border-radius:9px;background:var(--green);color:#0d1a12;font-weight:800;padding:11px 15px;cursor:pointer;font:inherit;transition:transform .08s,opacity .15s}
@@ -34,7 +35,7 @@
     .tactics-box{background:#0c1811;border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0}
     .tactics-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
     .tactics-header h4{margin:0;color:var(--green);font-size:14px}
-    .tactics-layout{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;align-items:start}
+    .tactics-layout{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;align-items:start}
 
     .pitch-board{
       position:relative;
@@ -62,7 +63,7 @@
       color:#0c1711;
       border:2px solid #ffffff;
       font-weight:900;
-      font-size:12px;
+      font-size:11px;
       display:flex;align-items:center;justify-content:center;
       transform:translate(-50%,-50%);
       cursor:grab;
@@ -75,48 +76,51 @@
     .player-pin .pos-tag{
       position:absolute;top:31px;
       font-size:9px;font-weight:800;
-      background:rgba(8,16,12,.86);color:#eaf7ee;
+      background:rgba(8,16,12,.9);color:#eaf7ee;
       padding:1px 5px;border-radius:4px;pointer-events:none;white-space:nowrap;
-      border:1px solid rgba(255,255,255,.18);
+      border:1px solid rgba(255,255,255,.2);
     }
 
     .tactic-side{display:flex;flex-direction:column;gap:10px}
-    .tactic-summary{background:#122419;border:1px solid var(--line);border-radius:10px;padding:12px}
+    .tactic-summary,.role-editor,.squad-panel{background:#122419;border:1px solid var(--line);border-radius:10px;padding:12px}
     .shape-badge{font-size:20px;font-weight:900;color:var(--green);margin:2px 0 8px}
     .rating-row{display:flex;justify-content:space-between;font-size:13px;margin:5px 0}
     .rating-row b{color:var(--green)}
-
-    .role-editor{background:#122419;border:1px solid var(--line);border-radius:10px;padding:12px}
     .role-editor-title{font-size:13px;font-weight:700;color:var(--green);margin-bottom:8px}
     .role-pills{display:flex;gap:6px;flex-wrap:wrap}
+
+    .squad-list{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:240px;overflow:auto;margin-top:8px}
+    .squad-item{background:#0b1710;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:6px;cursor:pointer}
+    .squad-item.active{border-color:var(--green);background:#172f21}
+    .squad-pos{font-weight:800;color:var(--green);font-size:11px;min-width:28px}
 
     .match-dashboard{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
     .statbox{background:#0c1811;border:1px solid var(--line);border-radius:10px;padding:10px}
     .statbox b{display:block;font-size:19px;color:var(--green)}
-    #eventLog{max-height:165px;overflow:auto;background:#0c1811;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;line-height:1.55}
+    #eventLog{max-height:175px;overflow:auto;background:#0c1811;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;line-height:1.55}
     .match-controls{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-    #matchCanvas{width:100%;height:min(58vh,560px);min-height:310px;display:block;background:#091710;border-radius:14px;overflow:hidden;touch-action:none}
+    #matchCanvas{width:100%;height:min(54vh,520px);min-height:290px;display:block;background:#091710;border-radius:14px;overflow:hidden;touch-action:none}
     .match-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-    .score-pill{padding:8px 14px;border:1px solid var(--line);border-radius:9px;background:#0c1811;font-weight:800;font-size:17px;color:var(--green)}
+    .score-pill{padding:8px 14px;border:1px solid var(--line);border-radius:9px;background:#0c1811;font-weight:800;font-size:16px;color:var(--green)}
     footer{padding:12px;text-align:center;color:var(--muted);font-size:12px}
 
-    @media(max-width:780px){.tactics-layout{grid-template-columns:1fr}}
+    @media(max-width:860px){.tactics-layout,.grid-3{grid-template-columns:1fr}.squad-list{grid-template-columns:1fr}}
     @media(max-width:600px){
       .wrap{padding:12px}
       .grid{grid-template-columns:1fr}
       .match-dashboard{grid-template-columns:1fr 1fr}
       .room{align-items:flex-start;flex-direction:column}
-      #matchCanvas{height:46vh;min-height:270px}
+      #matchCanvas{height:44vh;min-height:260px}
     }
   </style>
 </head>
 <body>
   <main class="wrap">
     <section class="hero">
-      <div class="eyebrow">ONLINE FOOTBALL MANAGEMENT</div>
+      <div class="eyebrow">ONLINE FOOTBALL MANAGEMENT · 5 TOP EUROPEAN LEAGUES (2026/27)</div>
       <h1>Football Manager Online</h1>
-      <p>สร้างห้อง เลือกสโมสร ลากและปรับตำแหน่งผู้เล่นได้อย่างอิสระ แล้วดวลฝีมือกับเพื่อนออนไลน์</p>
-      <div class="muted">ระบบห้องออนไลน์พร้อมกระดานแทคติกอิสระและสนามแข่งขัน 3 มิติ</div>
+      <p>เลือกทีมครบทั้ง 5 ลีกใหญ่ยุโรป พร้อมรายชื่อนักเตะจริงครบทีม ตัวจริง-สำรอง เปลี่ยนตัวสด และกระดานจัดตำแหน่งอิสระ</p>
+      <div class="muted">Premier League · La Liga · Serie A · Bundesliga · Ligue 1 (96 สโมสร)</div>
     </section>
 
     <div id="notice" class="notice hidden" role="status"></div>
@@ -143,30 +147,29 @@
         <button id="logout" class="secondary">ออกจากระบบ</button>
       </div>
 
-      <div class="grid">
-        <label class="field">เลือกสโมสร
-          <select id="club">
-            <option value="mancity">Manchester City (OVR 90)</option>
-            <option value="realmadrid">Real Madrid (OVR 90)</option>
-            <option value="arsenal">Arsenal (OVR 88)</option>
-            <option value="liverpool">Liverpool (OVR 88)</option>
-            <option value="bayern">Bayern Munich (OVR 88)</option>
-            <option value="barcelona">Barcelona (OVR 87)</option>
-            <option value="inter">Inter (OVR 86)</option>
-            <option value="psg">PSG (OVR 86)</option>
-            <option value="atletico">Atlético Madrid (OVR 85)</option>
-            <option value="juventus">Juventus (OVR 84)</option>
-            <option value="milan">AC Milan (OVR 84)</option>
-            <option value="dortmund">Borussia Dortmund (OVR 84)</option>
-            <option value="manutd">Manchester United (OVR 83)</option>
-            <option value="marseille">Marseille (OVR 80)</option>
+      <div class="grid-3">
+        <label class="field">เลือกลีก (5 ลีกใหญ่)
+          <select id="leagueFilter">
+            <option value="ALL">🌍 ทุกทีมจาก 5 ลีกใหญ่ (96 ทีม)</option>
+            <option value="EPL">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League (20 ทีม)</option>
+            <option value="LALIGA">🇪🇸 La Liga (20 ทีม)</option>
+            <option value="SERIEA">🇮🇹 Serie A (20 ทีม)</option>
+            <option value="BUNDESLIGA">🇩🇪 Bundesliga (18 ทีม)</option>
+            <option value="LIGUE1">🇫🇷 Ligue 1 (18 ทีม)</option>
           </select>
         </label>
+
+        <label class="field">เลือกสโมสร
+          <select id="club"></select>
+        </label>
+
         <label class="field">ชื่อห้อง<input id="roomName" value="ห้องแข่งขันของฉัน"></label>
       </div>
 
-      <button id="soloPlay" style="width:100%;margin-top:8px">⚽ เล่นคนเดียวกับบอท</button>
-      <p class="muted">เข้าเล่นและจัดแผนอิสระได้ทันที ไม่ต้องรอเพื่อน</p>
+      <div id="clubRosterPreview" class="muted" style="background:#0c1811;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:6px"></div>
+
+      <button id="soloPlay" style="width:100%;margin-top:12px">⚽ เล่นคนเดียวกับบอท</button>
+      <p class="muted">เข้าเล่นและจัดแผนอิสระ + เปลี่ยนตัวนักเตะได้ทันที ไม่ต้องรอเพื่อน</p>
       <button id="create" class="secondary" style="width:100%">＋ สร้างห้องออนไลน์</button>
 
       <hr style="border-color:var(--line);margin:18px 0">
@@ -215,13 +218,12 @@
         </div>
       </div>
 
-      <!-- 3D CONTAINER DIV (ห้ามเปลี่ยนเป็น canvas) -->
       <div id="matchCanvas"></div>
 
-      <!-- TACTICS BOARD -->
+      <!-- TACTICS & SQUAD BOARD -->
       <div class="tactics-box">
         <div class="tactics-header">
-          <h4>📋 กระดานจัดแผนอิสระ (ลากตัวผู้เล่นเพื่อเปลี่ยนตำแหน่งอัตโนมัติ หรือคลิกเพื่อเลือก DMF/CMF/AMF)</h4>
+          <h4>📋 กระดานจัดแผนและรายชื่อนักเตะ (ลากหรือคลิกเลือก DMF/CMF/AMF และสลับตัวสำรองได้)</h4>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             <button type="button" class="secondary sm preset-btn" data-preset="4-4-2">4-4-2</button>
             <button type="button" class="secondary sm preset-btn" data-preset="4-3-3">4-3-3</button>
@@ -242,7 +244,7 @@
 
           <div class="tactic-side">
             <div id="roleEditor" class="role-editor">
-              <div class="role-editor-title" id="selectedPlayerLabel">ผู้เล่นหมายเลข 2 · ตำแหน่งปัจจุบัน: CB</div>
+              <div class="role-editor-title" id="selectedPlayerLabel">ผู้เล่นตัวจริง #1 · ตำแหน่ง: GK</div>
               <div class="muted" style="margin-bottom:8px">ปรับบทบาทและจุดยืนเฉพาะตัว:</div>
               <div id="roleButtons" class="role-pills"></div>
             </div>
@@ -262,6 +264,18 @@
                 </select>
               </label>
             </div>
+          </div>
+        </div>
+
+        <!-- รายชื่อตัวจริง 11 คน และตัวสำรอง -->
+        <div class="grid" style="margin-top:14px">
+          <div class="squad-panel">
+            <div class="role-editor-title">🟢 รายชื่อ 11 ตัวจริงในสนาม (คลิกเพื่อเลือกปรับตำแหน่ง)</div>
+            <div id="startingXIList" class="squad-list"></div>
+          </div>
+          <div class="squad-panel">
+            <div class="role-editor-title">🔄 ตัวสำรองบนม้านั่ง (คลิกเพื่อเปลี่ยนตัวลงสนามแทนผู้เล่นที่เลือก)</div>
+            <div id="benchList" class="squad-list"></div>
           </div>
         </div>
       </div>
@@ -285,7 +299,7 @@
       <div id="eventLog"></div>
     </section>
 
-    <footer>Football Manager Online · Powered by Supabase & Three.js</footer>
+    <footer>Football Manager Online · 5 Top European Leagues · Powered by Supabase & Three.js</footer>
   </main>
 
   <script type="module" src="./app.js"></script>
