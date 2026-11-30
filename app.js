@@ -3,20 +3,205 @@ import { create3DMatch } from './match3d.js';
 const HALF_REAL_SECONDS = 3.5 * 60;      // 210 วินาที = ครึ่งละ 3.5 นาที
 const HALFTIME_REAL_SECONDS = 1.5 * 60;  // 90 วินาที = พักครึ่ง 1.5 นาที
 
-const CLUBS = [
-  { id: 'arsenal', name: 'Arsenal', league: 'EPL', att: 87, mid: 87, def: 86 },
-  { id: 'liverpool', name: 'Liverpool', league: 'EPL', att: 88, mid: 86, def: 85 },
-  { id: 'mancity', name: 'Manchester City', league: 'EPL', att: 90, mid: 89, def: 86 },
-  { id: 'manutd', name: 'Manchester United', league: 'EPL', att: 83, mid: 82, def: 81 },
-  { id: 'realmadrid', name: 'Real Madrid', league: 'LALIGA', att: 90, mid: 88, def: 86 },
-  { id: 'barcelona', name: 'Barcelona', league: 'LALIGA', att: 89, mid: 87, def: 83 },
-  { id: 'bayern', name: 'Bayern Munich', league: 'BUNDESLIGA', att: 89, mid: 87, def: 85 },
-  { id: 'dortmund', name: 'Borussia Dortmund', league: 'BUNDESLIGA', att: 85, mid: 84, def: 82 },
-  { id: 'psg', name: 'Paris Saint-Germain', league: 'LIGUE1', att: 88, mid: 86, def: 83 },
-  { id: 'inter', name: 'Inter Milan', league: 'SERIEA', att: 87, mid: 87, def: 86 },
-  { id: 'milan', name: 'AC Milan', league: 'SERIEA', att: 85, mid: 84, def: 83 },
-  { id: 'juventus', name: 'Juventus', league: 'SERIEA', att: 84, mid: 83, def: 85 }
+const BASE_SQUAD_TEMPLATES = [
+  {
+    gk: ['A. Becker', 'D. Raya', 'G. Vicario', 'M. Carnesecchi', 'L. Chevalier', 'R. Sanchez', 'A. Onana', 'G. Kobel', 'U. Simon', 'M. Maignan'],
+    def: ['V. van Dijk', 'W. Saliba', 'R. Dias', 'C. Romero', 'M. Guehi', 'J. Gvardiol', 'P. Torres', 'M. van de Ven', 'J. Timber', 'A. Robinson', 'S. Botman', 'E. Konsa'],
+    mid: ['M. Odegaard', 'R. Hernandez', 'A. Mac Allister', 'D. Rice', 'B. Fernandes', 'P. Foden', 'C. Palmer', 'M. Caicedo', 'B. Guimaraes', 'J. Maddison', 'Y. Tielemans', 'S. Tonali'],
+    att: ['E. Haaland', 'M. Salah', 'B. Saka', 'A. Isak', 'O. Watkins', 'K. Havertz', 'J. Bowen', 'M. Cunha', 'C. Gakpo', 'N. Jackson']
+  },
+  {
+    gk: ['T. Courtois', 'J. Garcia', 'J. Oblak', 'A. Remiro', 'D. Soria', 'F. Jorgensen', 'L. Junior', 'G. Mamardashvili', 'K. Casteels', 'O. Batalla'],
+    def: ['A. Rudiger', 'P. Cubarsi', 'J. Kounde', 'R. Le Normand', 'D. Hancko', 'M. Gutierrez', 'A. Vivian', 'I. Martinez', 'J. Gimenez', 'C. Starfelt', 'N. Molina', 'A. Balde'],
+    mid: ['J. Bellingham', 'Pedri Gonzalez', 'F. Valverde', 'Gavi Paez', 'F. de Jong', 'O. Sancet', 'A. Baena', 'I. Gundogan', 'L. Modric', 'Koke Resurreccion', 'M. Zubimendi', 'R. De Paul'],
+    att: ['K. Mbappe', 'V. Junior', 'L. Yamal', 'R. Lewandowski', 'J. Alvarez', 'N. Williams', 'A. Griezmann', 'R. Raphinha', 'S. Samu', 'I. Aspas']
+  },
+  {
+    gk: ['Y. Sommer', 'M. Carnesecchi', 'M. Di Gregorio', 'A. Meret', 'L. Skorupski', 'I. Provedel', 'V. Milinkovic', 'M. Svilar', 'W. Falcone', 'E. Caprile'],
+    def: ['A. Bastoni', 'B. Pavard', 'G. Bremer', 'A. Buongiorno', 'F. Dimarco', 'T. Hernandez', 'M. Mancini', 'R. Calafiori', 'P. Kalulu', 'S. Lucumi', 'D. Dumfries', 'E. Ndicka'],
+    mid: ['N. Barella', 'H. Calhanoglu', 'T. Reijnders', 'K. Thuram', 'S. McTominay', 'E. Ederson', 'M. Locatelli', 'L. Pellegrini', 'R. Orsolini', 'M. Zaccagni', 'K. Koopmeiners', 'A. Lookman'],
+    att: ['L. Martinez', 'R. Leao', 'M. Thuram', 'M. Retegui', 'D. Vlahovic', 'K. Kvaratskhelia', 'P. Dybala', 'C. Pulisic', 'A. Dovbyk', 'F. Thuram']
+  },
+  {
+    gk: ['G. Kobel', 'M. Neuer', 'P. Gulacsi', 'K. Casteels', 'O. Baumann', 'N. Atubolu', 'R. Zentner', 'M. Schwabe', 'L. Hradecky', 'F. Ronnow'],
+    def: ['N. Schlotterbeck', 'D. Upamecano', 'J. Tah', 'W. Orban', 'P. Hincapie', 'J. Frimpong', 'A. Davies', 'E. Tapsoba', 'M. Simakan', 'M. Mittelstadt', 'K. Kim', 'S. Schlotterbeck'],
+    mid: ['J. Kimmich', 'F. Wirtz', 'J. Musiala', 'X. Simons', 'A. Stiller', 'J. Brandt', 'E. Palacios', 'G. Xhaka', 'K. Adeyemi', 'D. Undav', 'A. Pavlovic', 'M. Sabitzer'],
+    att: ['H. Kane', 'S. Guirassy', 'L. Openda', 'B. Sesko', 'V. Boniface', 'M. Beier', 'T. Kleindienst', 'L. Sane', 'M. Olise', 'J. Burkardt']
+  },
+  {
+    gk: ['L. Chevalier', 'G. Donnarumma', 'G. Rulli', 'M. Bulka', 'L. Perri', 'E. Mvogo', 'S. Mandanda', 'B. Samba', 'J. Veloso', 'R. Restes'],
+    def: ['A. Hakimi', 'Marquinhos Correa', 'L. Balerdi', 'A. Santos', 'M. Diakite', 'N. Mendes', 'W. Pacho', 'D. Caleta-Car', 'M. Niakhate', 'J. Todibo', 'B. Beraldo', 'M. Gudmundsson'],
+    mid: ['V. Ferreira', 'J. Neves', 'E. Camara', 'A. Gomes', 'C. Tolisso', 'H. Bouaddi', 'P. Hojbjerg', 'M. Akliouche', 'R. Cherki', 'T. Almada', 'W. Zaire-Emery', 'K. Thuram'],
+    att: ['B. Barcola', 'J. David', 'M. Greenwood', 'L. Mikautadze', 'E. Guessand', 'O. Dembele', 'G. Ramos', 'A. Gouiri', 'M. Terrier', 'D. Doue']
+  }
 ];
+
+function buildSquadForClub(clubId, index, att, mid, def) {
+  const tpl = BASE_SQUAD_TEMPLATES[index % BASE_SQUAD_TEMPLATES.length];
+  const pick = (arr, idx, fallback) => arr[(idx + index * 3) % arr.length] || fallback;
+
+  const xiRoles = [
+    { role: 'GK', rating: def },
+    { role: 'LB', rating: def - 1 },
+    { role: 'CB', rating: def + 1 },
+    { role: 'CB', rating: def },
+    { role: 'RB', rating: def - 1 },
+    { role: 'LMF', rating: mid },
+    { role: 'CMF', rating: mid + 1 },
+    { role: 'CMF', rating: mid },
+    { role: 'RMF', rating: mid },
+    { role: 'CF', rating: att + 1 },
+    { role: 'CF', rating: att }
+  ];
+
+  const starting = xiRoles.map((item, i) => {
+    let name = pick(tpl.mid, i, `Player ${i + 1}`);
+    if (item.role === 'GK') name = pick(tpl.gk, i, 'GK Player');
+    else if (['LB', 'CB', 'RB'].includes(item.role)) name = pick(tpl.def, i, 'DEF Player');
+    else if (['CF', 'LWF', 'RWF'].includes(item.role)) name = pick(tpl.att, i, 'ATT Player');
+
+    return {
+      number: i + 1,
+      name,
+      role: item.role,
+      rating: Math.max(68, Math.min(94, item.rating + ((i % 3) - 1)))
+    };
+  });
+
+  const benchRoles = ['GK', 'CB', 'CMF', 'AMF', 'CF'];
+  const bench = benchRoles.map((role, bIdx) => {
+    const pool = role === 'GK' ? tpl.gk : role === 'CB' ? tpl.def : role === 'CF' ? tpl.att : tpl.mid;
+    return {
+      number: 12 + bIdx,
+      name: pick(pool, bIdx + 4, `Sub ${bIdx + 1}`),
+      role,
+      rating: Math.max(66, Math.min(90, mid - 2 + bIdx))
+    };
+  });
+
+  return { clubId, starting, bench };
+}
+
+const RAW_CLUBS_BY_LEAGUE = {
+  EPL: [
+    ['mancity', 'Manchester City', 90, 89, 86],
+    ['arsenal', 'Arsenal', 87, 87, 86],
+    ['liverpool', 'Liverpool', 88, 86, 85],
+    ['chelsea', 'Chelsea', 84, 84, 81],
+    ['manutd', 'Manchester United', 83, 82, 81],
+    ['tottenham', 'Tottenham Hotspur', 84, 83, 80],
+    ['newcastle', 'Newcastle United', 83, 82, 81],
+    ['astonvilla', 'Aston Villa', 83, 83, 81],
+    ['brighton', 'Brighton & Hove Albion', 80, 81, 79],
+    ['westham', 'West Ham United', 80, 79, 78],
+    ['fulham', 'Fulham', 79, 79, 78],
+    ['bournemouth', 'Bournemouth', 79, 78, 77],
+    ['brentford', 'Brentford', 79, 78, 77],
+    ['crystalpalace', 'Crystal Palace', 78, 78, 78],
+    ['everton', 'Everton', 76, 76, 78],
+    ['nottingham', 'Nottingham Forest', 78, 77, 78],
+    ['wolves', 'Wolverhampton', 77, 77, 76],
+    ['leicester', 'Leicester City', 76, 76, 75],
+    ['ipswich', 'Ipswich Town', 75, 75, 74],
+    ['southampton', 'Southampton', 75, 75, 74]
+  ],
+  LALIGA: [
+    ['realmadrid', 'Real Madrid', 90, 88, 86],
+    ['barcelona', 'Barcelona', 89, 87, 83],
+    ['atletico', 'Atletico Madrid', 85, 84, 84],
+    ['athletic', 'Athletic Bilbao', 82, 82, 81],
+    ['realsociedad', 'Real Sociedad', 81, 82, 80],
+    ['villarreal', 'Villarreal', 81, 80, 78],
+    ['betis', 'Real Betis', 80, 80, 78],
+    ['girona', 'Girona', 80, 80, 77],
+    ['sevilla', 'Sevilla', 78, 78, 78],
+    ['valencia', 'Valencia', 77, 77, 77],
+    ['celta', 'Celta Vigo', 77, 77, 76],
+    ['osasuna', 'Osasuna', 76, 76, 77],
+    ['mallorca', 'Mallorca', 75, 76, 77],
+    ['getafe', 'Getafe', 74, 75, 77],
+    ['rayo', 'Rayo Vallecano', 75, 76, 75],
+    ['alaves', 'Deportivo Alaves', 75, 75, 75],
+    ['laspalmas', 'Las Palmas', 75, 76, 74],
+    ['espanyol', 'Espanyol', 74, 74, 74],
+    ['leganes', 'Leganes', 73, 74, 74],
+    ['valladolid', 'Real Valladolid', 73, 73, 73]
+  ],
+  SERIEA: [
+    ['inter', 'Inter Milan', 87, 87, 86],
+    ['napoli', 'Napoli', 85, 84, 83],
+    ['milan', 'AC Milan', 85, 84, 83],
+    ['juventus', 'Juventus', 84, 83, 85],
+    ['atalanta', 'Atalanta', 84, 83, 81],
+    ['roma', 'AS Roma', 82, 81, 81],
+    ['lazio', 'Lazio', 81, 81, 80],
+    ['fiorentina', 'Fiorentina', 80, 80, 79],
+    ['bologna', 'Bologna', 79, 80, 79],
+    ['torino', 'Torino', 78, 78, 79],
+    ['como', 'Como 1907', 76, 77, 75],
+    ['udinese', 'Udinese', 76, 76, 76],
+    ['genoa', 'Genoa', 76, 76, 76],
+    ['empoli', 'Empoli', 75, 75, 75],
+    ['parma', 'Parma', 75, 75, 74],
+    ['cagliari', 'Cagliari', 75, 75, 75],
+    ['verona', 'Hellas Verona', 74, 74, 74],
+    ['lecce', 'Lecce', 74, 74, 74],
+    ['monza', 'Monza', 74, 75, 74],
+    ['venezia', 'Venezia', 73, 73, 73]
+  ],
+  BUNDESLIGA: [
+    ['bayern', 'Bayern Munich', 89, 87, 85],
+    ['leverkusen', 'Bayer Leverkusen', 86, 86, 84],
+    ['dortmund', 'Borussia Dortmund', 85, 84, 82],
+    ['leipzig', 'RB Leipzig', 84, 83, 82],
+    ['stuttgart', 'VfB Stuttgart', 82, 82, 80],
+    ['frankfurt', 'Eintracht Frankfurt', 81, 80, 79],
+    ['freiburg', 'SC Freiburg', 78, 79, 79],
+    ['hoffenheim', 'TSG Hoffenheim', 78, 77, 76],
+    ['wolfsburg', 'VfL Wolfsburg', 78, 78, 77],
+    ['gladbach', 'Borussia Monchengladbach', 77, 77, 76],
+    ['mainz', '1. FSV Mainz 05', 76, 77, 77],
+    ['werder', 'Werder Bremen', 76, 76, 76],
+    ['augsburg', 'FC Augsburg', 75, 75, 76],
+    ['unionberlin', '1. FC Union Berlin', 75, 75, 77],
+    ['bochum', 'VfL Bochum', 73, 73, 73],
+    ['heidenheim', '1. FC Heidenheim', 74, 74, 74],
+    ['stpauli', 'FC St. Pauli', 73, 74, 74],
+    ['holstein', 'Holstein Kiel', 73, 73, 72],
+    ['cologne', '1. FC Koln', 75, 75, 74],
+    ['hamburg', 'Hamburger SV', 76, 75, 75]
+  ],
+  LIGUE1: [
+    ['psg', 'Paris Saint-Germain', 88, 86, 83],
+    ['marseille', 'Olympique de Marseille', 82, 81, 79],
+    ['monaco', 'AS Monaco', 82, 81, 80],
+    ['lille', 'LOSC Lille', 80, 80, 79],
+    ['lyon', 'Olympique Lyonnais', 80, 80, 78],
+    ['nice', 'OGC Nice', 79, 79, 79],
+    ['lens', 'RC Lens', 78, 78, 79],
+    ['rennes', 'Stade Rennais', 78, 78, 77],
+    ['brest', 'Stade Brestois', 77, 77, 77],
+    ['strasbourg', 'RC Strasbourg', 76, 76, 75],
+    ['reims', 'Stade de Reims', 76, 76, 76],
+    ['toulouse', 'Toulouse FC', 75, 75, 75],
+    ['nantes', 'FC Nantes', 74, 74, 75],
+    ['auxerre', 'AJ Auxerre', 74, 74, 74],
+    ['angers', 'Angers SCO', 73, 73, 73],
+    ['lehavre', 'Le Havre AC', 73, 73, 73]
+  ]
+};
+
+const CLUBS = [];
+const SQUADS_BY_CLUB = {};
+
+let globalClubIdx = 0;
+for (const [league, rows] of Object.entries(RAW_CLUBS_BY_LEAGUE)) {
+  for (const [id, name, att, mid, def] of rows) {
+    CLUBS.push({ id, name, league, att, mid, def });
+    SQUADS_BY_CLUB[id] = buildSquadForClub(id, globalClubIdx, att, mid, def);
+    globalClubIdx++;
+  }
+}
 
 const PRESETS = {
   '4-4-2': [
@@ -112,46 +297,13 @@ function formatMMSS(sec) {
   return `${mm}:${ss}`;
 }
 
-function populateClubs() {
-  const filter = el('leagueFilter');
-  const clubSelect = el('club');
-  if (!filter || !clubSelect) return;
-
-  const renderOptions = () => {
-    const league = filter.value;
-    const list = league === 'ALL' ? CLUBS : CLUBS.filter(c => c.league === league);
-    clubSelect.innerHTML = list
-      .map(c => `<option value="${c.id}">${c.name} (${c.league})</option>`)
-      .join('');
-    updateRosterPreview();
-  };
-
-  filter.addEventListener('change', renderOptions);
-  clubSelect.addEventListener('change', updateRosterPreview);
-  renderOptions();
-}
-
-function updateRosterPreview() {
-  const preview = el('clubRosterPreview');
-  const clubId = el('club')?.value || 'arsenal';
-  const club = CLUBS.find(c => c.id === clubId) || CLUBS[0];
-  if (!preview) return;
-  preview.textContent = `${club.name} · พลังรุก ${club.att} · คุมกลาง ${club.mid} · เกมรับ ${club.def} · กติกาเวลา: ครึ่งละ 3.5 นาที พักครึ่ง 1.5 นาที (รวม 90 นาทีในเกม)`;
-}
-
 let scene3d = null;
 let selectedSlot = 0;
-let startingXI = PRESETS['4-4-2'].map(p => ({ ...p }));
-let benchSquad = [
-  { label: '12', role: 'CMF', x: 0.45, y: 0.5 },
-  { label: '13', role: 'CF', x: 0.75, y: 0.5 },
-  { label: '14', role: 'CB', x: 0.22, y: 0.5 },
-  { label: '15', role: 'AMF', x: 0.58, y: 0.5 },
-  { label: '16', role: 'LB', x: 0.25, y: 0.2 }
-];
+let startingXI = [];
+let benchSquad = [];
 
 const matchState = {
-  phase: 'first_half', // 'first_half' | 'halftime' | 'second_half' | 'full_time'
+  phase: 'first_half',
   phaseElapsed: 0,
   lastWholeMinute: 0,
   paused: false,
@@ -167,8 +319,79 @@ const matchState = {
   awayYellow: 0,
   awayRed: 0,
   homeClub: CLUBS[0],
-  awayClub: CLUBS[4]
+  awayClub: CLUBS[20]
 };
+
+function loadClubSquadIntoTactics(clubId, presetKey = '4-4-2') {
+  const sq = SQUADS_BY_CLUB[clubId] || SQUADS_BY_CLUB.mancity;
+  const coords = PRESETS[presetKey] || PRESETS['4-4-2'];
+
+  startingXI = sq.starting.map((p, idx) => {
+    const c = coords[idx] || coords[coords.length - 1];
+    return {
+      slot: idx,
+      number: p.number,
+      name: p.name,
+      role: p.role,
+      rating: p.rating,
+      label: String(p.number),
+      x: c.x,
+      y: c.y
+    };
+  });
+
+  benchSquad = sq.bench.map((b, idx) => ({
+    slot: idx,
+    number: b.number,
+    name: b.name,
+    role: b.role,
+    rating: b.rating,
+    label: String(b.number),
+    x: 0.5,
+    y: 0.5
+  }));
+
+  selectedSlot = 0;
+}
+
+function updateRosterPreview() {
+  const preview = el('clubRosterPreview');
+  const clubId = el('club')?.value || 'mancity';
+  const club = CLUBS.find(c => c.id === clubId) || CLUBS[0];
+  const sq = SQUADS_BY_CLUB[club.id];
+  if (!preview) return;
+
+  const topNames = sq ? sq.starting.slice(0, 6).map(p => `#${p.number} ${p.name} (${p.role})`).join(', ') : '';
+  preview.textContent = `${club.name} [${club.league}] · ATT ${club.att} · MID ${club.mid} · DEF ${club.def} · ตัวจริง: ${topNames} · ฐานข้อมูลทั้งหมด ${CLUBS.length} ทีม (5 ลีกใหญ่)`;
+}
+
+function populateClubs() {
+  const filter = el('leagueFilter');
+  const clubSelect = el('club');
+  if (!filter || !clubSelect) return;
+
+  const renderOptions = () => {
+    const league = filter.value;
+    const list = league === 'ALL' ? CLUBS : CLUBS.filter(c => c.league === league);
+    clubSelect.innerHTML = list
+      .map(c => `<option value="${c.id}">${c.name} (${c.league})</option>`)
+      .join('');
+    if (list.length > 0) {
+      loadClubSquadIntoTactics(list[0].id);
+      renderTacticsBoard();
+    }
+    updateRosterPreview();
+  };
+
+  filter.addEventListener('change', renderOptions);
+  clubSelect.addEventListener('change', () => {
+    loadClubSquadIntoTactics(clubSelect.value);
+    renderTacticsBoard();
+    updateRosterPreview();
+  });
+
+  renderOptions();
+}
 
 function updateHUD() {
   if (el('scorePill')) el('scorePill').textContent = `${matchState.homeScore} - ${matchState.awayScore}`;
@@ -187,7 +410,7 @@ function renderTacticsBoard() {
   const xiList = el('startingXIList');
   const benchList = el('benchList');
   const roleButtons = el('roleButtons');
-  if (!board) return;
+  if (!board || startingXI.length === 0) return;
 
   board.querySelectorAll('.player-pin').forEach(n => n.remove());
 
@@ -196,6 +419,7 @@ function renderTacticsBoard() {
     pin.className = `player-pin ${p.role === 'GK' ? 'gk' : ''} ${idx === selectedSlot ? 'selected' : ''}`;
     pin.style.left = `${p.x * 100}%`;
     pin.style.top = `${p.y * 100}%`;
+    pin.title = `#${p.number} ${p.name} (${p.role} · ${p.rating})`;
     pin.textContent = p.label;
 
     const tag = document.createElement('span');
@@ -235,7 +459,7 @@ function renderTacticsBoard() {
 
   const cur = startingXI[selectedSlot] || startingXI[0];
   if (el('selectedPlayerLabel')) {
-    el('selectedPlayerLabel').textContent = `ตัวจริง #${cur.label} · ตำแหน่ง: ${cur.role}`;
+    el('selectedPlayerLabel').textContent = `#${cur.number} ${cur.name} · ตำแหน่ง: ${cur.role} (${cur.rating})`;
   }
 
   if (roleButtons) {
@@ -255,8 +479,8 @@ function renderTacticsBoard() {
     xiList.innerHTML = startingXI
       .map((p, idx) => `
         <div class="squad-item ${idx === selectedSlot ? 'active' : ''}" data-xi="${idx}">
-          <span><b class="squad-pos">${p.role}</b> #${p.label}</span>
-          <span class="muted">เลือก</span>
+          <span><b class="squad-pos">${p.role}</b> #${p.number} ${p.name}</span>
+          <span class="muted">${p.rating}</span>
         </div>`)
       .join('');
     xiList.querySelectorAll('.squad-item').forEach(item => {
@@ -271,8 +495,8 @@ function renderTacticsBoard() {
     benchList.innerHTML = benchSquad
       .map((b, idx) => `
         <div class="squad-item" data-bench="${idx}">
-          <span><b class="squad-pos">${b.role}</b> #${b.label}</span>
-          <span class="muted">เปลี่ยนลง</span>
+          <span><b class="squad-pos">${b.role}</b> #${b.number} ${b.name}</span>
+          <span class="muted">${b.rating} · เปลี่ยน</span>
         </div>`)
       .join('');
     benchList.querySelectorAll('.squad-item').forEach(item => {
@@ -282,19 +506,23 @@ function renderTacticsBoard() {
         if (!sub) return;
         const outgoing = startingXI[selectedSlot];
         startingXI[selectedSlot] = {
-          label: sub.label,
+          ...outgoing,
+          number: sub.number,
+          name: sub.name,
           role: sub.role,
-          x: outgoing.x,
-          y: outgoing.y
+          rating: sub.rating,
+          label: String(sub.number)
         };
         benchSquad[bIdx] = {
-          label: outgoing.label,
+          ...sub,
+          number: outgoing.number,
+          name: outgoing.name,
           role: outgoing.role,
-          x: 0.5,
-          y: 0.5
+          rating: outgoing.rating,
+          label: String(outgoing.number)
         };
         scene3d?.setCustomPositions(0, startingXI);
-        appendLog(`เปลี่ยนตัว: ส่ง #${sub.label} (${sub.role}) แทน #${outgoing.label} (${outgoing.role})`);
+        appendLog(`เปลี่ยนตัว: ส่ง #${sub.number} ${sub.name} (${sub.role}) แทน #${outgoing.number} ${outgoing.name}`);
         renderTacticsBoard();
       });
     });
@@ -310,6 +538,15 @@ function renderTacticsBoard() {
   if (el('effDef')) el('effDef').textContent = String(matchState.homeClub.def + mBonus.def);
 }
 
+function pickScorer(clubId) {
+  const sq = SQUADS_BY_CLUB[clubId];
+  if (!sq || !sq.starting.length) return 'กองหน้า';
+  const attackers = sq.starting.filter(p => ['CF', 'LWF', 'RWF', 'AMF', 'CMF'].includes(p.role));
+  const pool = attackers.length ? attackers : sq.starting.slice(1);
+  const chosen = pool[Math.floor(Math.random() * pool.length)];
+  return `#${chosen.number} ${chosen.name}`;
+}
+
 function simulateMinuteEvents(gameMinute) {
   const mentality = el('tacticMentality')?.value || 'balanced';
   const homeAttFactor = (matchState.homeClub.att - matchState.awayClub.def) * 0.008 + (mentality === 'attack' ? 0.08 : mentality === 'defensive' ? -0.06 : 0);
@@ -322,30 +559,30 @@ function simulateMinuteEvents(gameMinute) {
   const posPct = Math.round((matchState.homePossessionTicks / matchState.totalPossessionTicks) * 100);
   scene3d?.triggerEvent('possession', side, posPct);
 
-  // โอกาสเกิดจังหวะยิงในแต่ละนาทีในเกม
   if (Math.random() < 0.22) {
     if (side === 0) matchState.homeShots += 1;
     else matchState.awayShots += 1;
 
     const isGoal = Math.random() < 0.26;
-    const teamName = side === 0 ? matchState.homeClub.name : matchState.awayClub.name;
+    const club = side === 0 ? matchState.homeClub : matchState.awayClub;
+    const playerLabel = pickScorer(club.id);
 
     if (isGoal) {
       if (side === 0) matchState.homeScore += 1;
       else matchState.awayScore += 1;
       scene3d?.triggerEvent('goal', side, posPct);
-      appendLog(`${gameMinute}' ประตู!! ${teamName} ยิงเข้าประตู (${matchState.homeScore} - ${matchState.awayScore})`);
+      appendLog(`${gameMinute}' ประตู!! ${playerLabel} (${club.name}) ยิงเข้าประตู (${matchState.homeScore} - ${matchState.awayScore})`);
     } else {
       scene3d?.triggerEvent('shot', side, posPct);
-      appendLog(`${gameMinute}' ${teamName} ได้ลุ้นยิงแต่ไม่ผ่านแนวรับ/ผู้รักษาประตู`);
+      appendLog(`${gameMinute}' ${playerLabel} (${club.name}) ได้ลุ้นยิงแต่ไม่ผ่านแนวรับ/ผู้รักษาประตู`);
     }
     updateHUD();
   }
 
-  // โอกาสใบเหลือง / ใบแดง
   if (Math.random() < 0.025) {
     const isRed = Math.random() < 0.14;
-    const teamName = side === 0 ? matchState.homeClub.name : matchState.awayClub.name;
+    const club = side === 0 ? matchState.homeClub : matchState.awayClub;
+    const playerLabel = pickScorer(club.id);
     if (side === 0) {
       if (isRed) matchState.homeRed = Math.min(4, matchState.homeRed + 1);
       else matchState.homeYellow += 1;
@@ -354,7 +591,7 @@ function simulateMinuteEvents(gameMinute) {
       else matchState.awayYellow += 1;
     }
     scene3d?.setRedCards(matchState.homeRed, matchState.awayRed);
-    appendLog(`${gameMinute}' ${isRed ? 'ใบแดง!' : 'ใบเหลือง'} ให้กับ ${teamName}`);
+    appendLog(`${gameMinute}' ${isRed ? 'ใบแดง!' : 'ใบเหลือง'} ให้กับ ${playerLabel} (${club.name})`);
     updateHUD();
   }
 }
@@ -437,109 +674,4 @@ function resetMatchState() {
   matchState.phase = 'first_half';
   matchState.phaseElapsed = 0;
   matchState.lastWholeMinute = 0;
-  matchState.paused = false;
-  matchState.homeScore = 0;
-  matchState.awayScore = 0;
-  matchState.homeShots = 0;
-  matchState.awayShots = 0;
-  matchState.homePossessionTicks = 0;
-  matchState.totalPossessionTicks = 0;
-  matchState.homeYellow = 0;
-  matchState.homeRed = 0;
-  matchState.awayYellow = 0;
-  matchState.awayRed = 0;
-
-  if (el('eventLog')) el('eventLog').innerHTML = '';
-  if (el('matchClock')) el('matchClock').textContent = '00:00';
-  if (el('pauseMatch')) el('pauseMatch').textContent = 'พักการแข่งขัน';
-  updateHUD();
-}
-
-async function openSoloMatch() {
-  const chosenId = el('club')?.value || 'arsenal';
-  matchState.homeClub = CLUBS.find(c => c.id === chosenId) || CLUBS[0];
-  const pool = CLUBS.filter(c => c.id !== matchState.homeClub.id);
-  matchState.awayClub = pool[Math.floor(Math.random() * pool.length)] || CLUBS[4];
-
-  el('lobby')?.classList.add('hidden');
-  el('currentRoom')?.classList.add('hidden');
-  el('matchStage')?.classList.remove('hidden');
-  el('exitSolo')?.classList.remove('hidden');
-
-  if (el('matchTitle')) {
-    el('matchTitle').textContent = `${matchState.homeClub.name} vs ${matchState.awayClub.name}`;
-  }
-  if (el('matchSub')) {
-    el('matchSub').textContent = 'ครึ่งละ 3.5 นาที · พักครึ่ง 1.5 นาที · เตะ 90 นาทีในเกม';
-  }
-
-  resetMatchState();
-  renderTacticsBoard();
-
-  scene3d?.dispose();
-  scene3d = await create3DMatch(el('matchCanvas'), {
-    homeClub: matchState.homeClub.id,
-    awayClub: matchState.awayClub.id
-  });
-  scene3d.setCustomPositions(0, startingXI);
-  startMatchLoop();
-}
-
-function bindEvents() {
-  populateClubs();
-
-  el('soloPlay')?.addEventListener('click', () => {
-    openSoloMatch().catch(err => showNotice(`เปิดสนามไม่สำเร็จ: ${err.message}`));
-  });
-
-  el('exitSolo')?.addEventListener('click', () => {
-    stopMatchLoop();
-    scene3d?.dispose();
-    scene3d = null;
-    el('matchStage')?.classList.add('hidden');
-    el('lobby')?.classList.remove('hidden');
-  });
-
-  el('resetCamera')?.addEventListener('click', () => scene3d?.resetCamera());
-
-  el('pauseMatch')?.addEventListener('click', () => {
-    matchState.paused = !matchState.paused;
-    el('pauseMatch').textContent = matchState.paused ? 'เล่นต่อ' : 'พักการแข่งขัน';
-  });
-
-  el('speedMatch')?.addEventListener('click', () => {
-    matchState.speed = matchState.speed === 1 ? 2 : matchState.speed === 2 ? 4 : 1;
-    el('speedMatch').textContent = `ความเร็ว x${matchState.speed}`;
-  });
-
-  el('restartMatch')?.addEventListener('click', () => {
-    resetMatchState();
-    scene3d?.setRedCards(0, 0);
-    scene3d?.setMatchPhase?.('second_half');
-    matchState.phase = 'first_half';
-    startMatchLoop();
-    appendLog('เริ่มแข่งขันใหม่อีกครั้ง (00:00)');
-  });
-
-  el('tacticMentality')?.addEventListener('change', renderTacticsBoard);
-
-  document.querySelectorAll('.preset-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const key = btn.dataset.preset;
-      if (PRESETS[key]) {
-        startingXI = PRESETS[key].map(p => ({ ...p }));
-        selectedSlot = 0;
-        scene3d?.setCustomPositions(0, startingXI);
-        renderTacticsBoard();
-      }
-    });
-  });
-
-  // หากยังไม่มีระบบล็อกอินในเครื่องทดสอบ ให้เปิดล็อบบี้พร้อมใช้งานทันที
-  if (el('auth') && el('lobby') && el('lobby').classList.contains('hidden')) {
-    el('auth').classList.add('hidden');
-    el('lobby').classList.remove('hidden');
-  }
-}
-
-bindEvents();
+  match
