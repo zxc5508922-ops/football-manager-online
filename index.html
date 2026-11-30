@@ -31,7 +31,6 @@
     .code{font-size:30px;letter-spacing:6px;font-weight:900;color:var(--green)}
     .member{padding:10px;border-bottom:1px solid var(--line)}
 
-    /* Tactical Board */
     .tactics-box{background:#0c1811;border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0}
     .tactics-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
     .tactics-header h4{margin:0;color:var(--green);font-size:14px}
@@ -125,7 +124,6 @@
 
     <div id="notice" class="notice hidden" role="status"></div>
 
-    <!-- AUTH -->
     <section id="auth" class="panel">
       <h2>เข้าสู่ระบบ / สมัครสมาชิก</h2>
       <div class="grid">
@@ -140,7 +138,6 @@
       <p class="muted">หากสมัครแล้วระบบส่งอีเมลยืนยัน กรุณากดยืนยันจากอีเมลก่อนเข้าสู่ระบบ</p>
     </section>
 
-    <!-- LOBBY -->
     <section id="lobby" class="panel hidden">
       <div class="actions" style="justify-content:space-between;align-items:center">
         <h2>ล็อบบี้ <span id="who" class="muted"></span></h2>
@@ -150,12 +147,12 @@
       <div class="grid-3">
         <label class="field">เลือกลีก (5 ลีกใหญ่)
           <select id="leagueFilter">
-            <option value="ALL">🌍 ทุกทีมจาก 5 ลีกใหญ่ (96 ทีม)</option>
-            <option value="EPL">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League (20 ทีม)</option>
-            <option value="LALIGA">🇪🇸 La Liga (20 ทีม)</option>
-            <option value="SERIEA">🇮🇹 Serie A (20 ทีม)</option>
-            <option value="BUNDESLIGA">🇩🇪 Bundesliga (18 ทีม)</option>
-            <option value="LIGUE1">🇫🇷 Ligue 1 (18 ทีม)</option>
+            <option value="ALL">ทุกทีมจาก 5 ลีกใหญ่ (96 ทีม)</option>
+            <option value="EPL">Premier League (20 ทีม)</option>
+            <option value="LALIGA">La Liga (20 ทีม)</option>
+            <option value="SERIEA">Serie A (20 ทีม)</option>
+            <option value="BUNDESLIGA">Bundesliga (18 ทีม)</option>
+            <option value="LIGUE1">Ligue 1 (18 ทีม)</option>
           </select>
         </label>
 
@@ -168,9 +165,9 @@
 
       <div id="clubRosterPreview" class="muted" style="background:#0c1811;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:6px"></div>
 
-      <button id="soloPlay" style="width:100%;margin-top:12px">⚽ เล่นคนเดียวกับบอท</button>
+      <button id="soloPlay" style="width:100%;margin-top:12px">เล่นคนเดียวกับบอท</button>
       <p class="muted">เข้าเล่นและจัดแผนอิสระ + เปลี่ยนตัวนักเตะได้ทันที ไม่ต้องรอเพื่อน</p>
-      <button id="create" class="secondary" style="width:100%">＋ สร้างห้องออนไลน์</button>
+      <button id="create" class="secondary" style="width:100%">+ สร้างห้องออนไลน์</button>
 
       <hr style="border-color:var(--line);margin:18px 0">
       <h3>เข้าร่วมห้องด้วยรหัส</h3>
@@ -185,7 +182,6 @@
       <div id="rooms" class="muted">กำลังโหลด...</div>
     </section>
 
-    <!-- CURRENT ROOM -->
     <section id="currentRoom" class="panel hidden">
       <h2 id="roomTitle">ห้องแข่งขัน</h2>
       <div style="text-align:center;background:#102c1b;padding:16px;border-radius:12px">
@@ -203,7 +199,6 @@
       <p id="started" class="muted hidden">ห้องเริ่มแล้ว — กำลังเข้าสู่สนามแข่งขัน</p>
     </section>
 
-    <!-- MATCH STAGE -->
     <section id="matchStage" class="panel hidden">
       <div class="match-toolbar">
         <div>
@@ -220,10 +215,9 @@
 
       <div id="matchCanvas"></div>
 
-      <!-- TACTICS & SQUAD BOARD -->
       <div class="tactics-box">
         <div class="tactics-header">
-          <h4>📋 กระดานจัดแผนและรายชื่อนักเตะ (ลากหรือคลิกเลือก DMF/CMF/AMF และสลับตัวสำรองได้)</h4>
+          <h4>กระดานจัดแผนและรายชื่อนักเตะ (ลากหรือคลิกเลือก DMF/CMF/AMF และสลับตัวสำรองได้)</h4>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             <button type="button" class="secondary sm preset-btn" data-preset="4-4-2">4-4-2</button>
             <button type="button" class="secondary sm preset-btn" data-preset="4-3-3">4-3-3</button>
@@ -258,36 +252,33 @@
 
               <label class="field" style="margin-top:10px;margin-bottom:0">สไตล์การเล่น (Mentality)
                 <select id="tacticMentality">
-                  <option value="attack">🔥 บุกแหลก (ดันสูง เพิ่มโอกาสยิง)</option>
-                  <option value="balanced" selected>⚖️ สมดุล (เล่นตามตำแหน่งจริง)</option>
-                  <option value="defensive">🛡️ ตั้งรับสวนกลับ (แพ็กแน่น ลดเสียประตู)</option>
+                  <option value="attack">บุกแหลก (ดันสูง เพิ่มโอกาสยิง)</option>
+                  <option value="balanced" selected>สมดุล (เล่นตามตำแหน่งจริง)</option>
+                  <option value="defensive">ตั้งรับสวนกลับ (แพ็กแน่น ลดเสียประตู)</option>
                 </select>
               </label>
             </div>
           </div>
         </div>
 
-        <!-- รายชื่อตัวจริง 11 คน และตัวสำรอง -->
         <div class="grid" style="margin-top:14px">
           <div class="squad-panel">
-            <div class="role-editor-title">🟢 รายชื่อ 11 ตัวจริงในสนาม (คลิกเพื่อเลือกปรับตำแหน่ง)</div>
+            <div class="role-editor-title">รายชื่อ 11 ตัวจริงในสนาม (คลิกเพื่อเลือกปรับตำแหน่ง)</div>
             <div id="startingXIList" class="squad-list"></div>
           </div>
           <div class="squad-panel">
-            <div class="role-editor-title">🔄 ตัวสำรองบนม้านั่ง (คลิกเพื่อเปลี่ยนตัวลงสนามแทนผู้เล่นที่เลือก)</div>
+            <div class="role-editor-title">ตัวสำรองบนม้านั่ง (คลิกเพื่อเปลี่ยนตัวลงสนามแทนผู้เล่นที่เลือก)</div>
             <div id="benchList" class="squad-list"></div>
           </div>
         </div>
       </div>
 
-      <!-- MATCH CONTROLS -->
       <div class="match-controls" id="hostControls">
         <button id="pauseMatch" class="secondary">พักการแข่งขัน</button>
         <button id="speedMatch" class="secondary">ความเร็ว x1</button>
         <button id="restartMatch" class="secondary">แข่งใหม่อีกครั้ง</button>
       </div>
 
-      <!-- LIVE STATS -->
       <div class="match-dashboard">
         <div class="statbox"><span class="muted">เวลาแข่งขัน</span><b id="matchClock">00:00</b></div>
         <div class="statbox"><span class="muted">โอกาสยิง</span><b id="shotsStat">0 - 0</b></div>
@@ -295,7 +286,6 @@
         <div class="statbox"><span class="muted">ใบเหลือง/แดง</span><b id="cardsStat">0/0 - 0/0</b></div>
       </div>
 
-      <!-- COMMENTARY LOG -->
       <div id="eventLog"></div>
     </section>
 
