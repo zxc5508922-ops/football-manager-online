@@ -47,10 +47,22 @@ export async function create3DMatch(container, options = {}) {
   scene.background = new THREE.Color(0x0b1720);
 
   const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 300);
-  const defaultCamPos = new THREE.Vector3(0, 46, 56);
   const defaultCamTarget = new THREE.Vector3(0, 0, 0);
-  camera.position.copy(defaultCamPos);
-  camera.lookAt(defaultCamTarget);
+  let yaw = 0;
+  let pitchAngle = 0.68;
+  let camDist = 72;
+
+  const applyCamera = () => {
+    const clampedPitch = Math.max(0.22, Math.min(1.25, pitchAngle));
+    const horiz = Math.cos(clampedPitch) * camDist;
+    camera.position.set(
+      Math.sin(yaw) * horiz,
+      Math.sin(clampedPitch) * camDist,
+      Math.cos(yaw) * horiz
+    );
+    camera.lookAt(defaultCamTarget);
+  };
+  applyCamera();
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setSize(width, height);
@@ -67,14 +79,12 @@ export async function create3DMatch(container, options = {}) {
   const pitchW = 84;
   const pitchD = 54;
 
-  // พื้นสนามหญ้า
   const pitchGeo = new THREE.BoxGeometry(pitchW + 8, 1.2, pitchD + 8);
   const pitchMat = new THREE.MeshStandardMaterial({ color: 0x1e6b34, roughness: 0.85 });
   const pitchMesh = new THREE.Mesh(pitchGeo, pitchMat);
   pitchMesh.position.y = -0.6;
   scene.add(pitchMesh);
 
-  // เส้นขอบสนามและเส้นกลางสนาม
   const lineMat = new THREE.LineBasicMaterial({ color: 0xe8f5e9 });
   const borderPts = [
     new THREE.Vector3(-pitchW / 2, 0.06, -pitchD / 2),
@@ -91,7 +101,6 @@ export async function create3DMatch(container, options = {}) {
   ];
   scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(halfLinePts), lineMat));
 
-  // ประตูซ้าย-ขวา
   const goalMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.3, roughness: 0.4 });
   const goalGeo = new THREE.BoxGeometry(2.2, 2.8, 7.2);
   const leftGoal = new THREE.Mesh(goalGeo, goalMat);
@@ -100,7 +109,6 @@ export async function create3DMatch(container, options = {}) {
   rightGoal.position.set(pitchW / 2 + 1.1, 1.4, 0);
   scene.add(leftGoal, rightGoal);
 
-  // ลูกบอล
   const ballGeo = new THREE.SphereGeometry(0.85, 18, 18);
   const ballMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 });
   const ballMesh = new THREE.Mesh(ballGeo, ballMat);
@@ -115,34 +123,36 @@ export async function create3DMatch(container, options = {}) {
   const homeMat = new THREE.MeshStandardMaterial({ color: homeColor, roughness: 0.5 });
   const awayMat = new THREE.MeshStandardMaterial({ color: awayColor, roughness: 0.5 });
   const homeGkMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.5 });
-  const awayGkMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.5 });
+  const awayGkMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.5 });
 
-  const defaultHomeAnchors = [
-    { x: -0.88, z: 0.0, role: 'GK' },
-    { x: -0.62, z: -0.65, role: 'LB' },
-    { x: -0.66, z: -0.22, role: 'CB' },
-    { x: -0.66, z: 0.22, role: 'CB' },
-    { x: -0.62, z: 0.65, role: 'RB' },
-    { x: -0.25, z: -0.62, role: 'LMF' },
-    { x: -0.30, z: -0.22, role: 'CMF' },
-    { x: -0.30, z: 0.22, role: 'CMF' },
-    { x: -0.25, z: 0.62, role: 'RMF' },
-    { x: 0.22, z: -0.25, role: 'CF' },
-    { x: 0.22, z: 0.25, role: 'CF' }
+  // โซนฐานของทีมเหย้า (ฝั่งซ้าย -0.86 ถึง +0.28)
+  // ทีมเยือนจะสะท้อนฝั่งขวาอัตโนมัติ (บุกไปทางซ้าย -X)
+  const homeBaseFormation = [
+    { x: -0.86, z: 0.0, role: 'GK' },
+    { x: -0.58, z: -0.66, role: 'LB' },
+    { x: -0.62, z: -0.22, role: 'CB' },
+    { x: -0.62, z: 0.22, role: 'CB' },
+    { x: -0.58, z: 0.66, role: 'RB' },
+    { x: -0.24, z: -0.64, role: 'LMF' },
+    { x: -0.28, z: -0.22, role: 'CMF' },
+    { x: -0.28, z: 0.22, role: 'CMF' },
+    { x: -0.24, z: 0.64, role: 'RMF' },
+    { x: 0.16, z: -0.26, role: 'CF' },
+    { x: 0.16, z: 0.26, role: 'CF' }
   ];
 
   const players = [];
 
   for (let team = 0; team < 2; team++) {
+    const sideSign = team === 0 ? 1 : -1; // ทีม 0 อยู่ฝั่งซ้าย (ค่า x ลบ), ทีม 1 อยู่ฝั่งขวา (ค่า x บวก)
     for (let i = 0; i < 11; i++) {
-      const a = defaultHomeAnchors[i];
-      const dir = team === 0 ? 1 : -1;
+      const f = homeBaseFormation[i];
       const isGK = i === 0;
       const mat = team === 0 ? (isGK ? homeGkMat : homeMat) : (isGK ? awayGkMat : awayMat);
       const mesh = new THREE.Mesh(isGK ? gkGeo : playerGeo, mat);
 
-      const baseNormX = a.x * dir;
-      const baseNormZ = a.z * dir;
+      const baseNormX = f.x * sideSign;
+      const baseNormZ = f.z * sideSign;
       mesh.position.set(baseNormX * (pitchW * 0.45), 1.85, baseNormZ * (pitchD * 0.44));
       scene.add(mesh);
 
@@ -150,33 +160,18 @@ export async function create3DMatch(container, options = {}) {
         team,
         index: i,
         isGK,
-        role: a.role,
+        role: f.role,
         baseNormX,
         baseNormZ,
         seed: i * 1.618 + team * 3.14,
-        speed: isGK ? 2.4 : 3.5 + (i % 4) * 0.35,
+        speed: isGK ? 2.4 : 3.4 + (i % 4) * 0.3,
         mesh
       });
     }
   }
 
-  // ลากกล้องด้วยเมาส์/สัมผัสได้อิสระ
   let isDraggingCam = false;
   let prevPointer = { x: 0, y: 0 };
-  let yaw = 0;
-  let pitchAngle = 0.68;
-  let camDist = 72;
-
-  const applyCamera = () => {
-    const clampedPitch = Math.max(0.22, Math.min(1.25, pitchAngle));
-    const horiz = Math.cos(clampedPitch) * camDist;
-    camera.position.set(
-      Math.sin(yaw) * horiz,
-      Math.sin(clampedPitch) * camDist,
-      Math.cos(yaw) * horiz
-    );
-    camera.lookAt(defaultCamTarget);
-  };
 
   renderer.domElement.addEventListener('pointerdown', (e) => {
     isDraggingCam = true;
@@ -214,7 +209,6 @@ export async function create3DMatch(container, options = {}) {
   const matchSim = {
     possessionSide: 0,
     ballTarget: new THREE.Vector3(0, 0.85, 0),
-    ballVel: new THREE.Vector3(0, 0, 0),
     phase: 'first_half',
     elapsed: 0,
     goalFlashTimer: 0
@@ -232,31 +226,28 @@ export async function create3DMatch(container, options = {}) {
       matchSim.elapsed += dt;
     }
 
-    // เคลื่อนที่ลูกบอลแบบโค้ง/ทแยงตามการครองบอลและจังหวะเกม
     if (matchSim.phase === 'halftime') {
       matchSim.ballTarget.set(0, 0.85, 0);
     } else {
-      const sideDir = matchSim.possessionSide === 0 ? 1 : -1;
-      const bx = Math.sin(matchSim.elapsed * 0.72) * (pitchW * 0.34) + sideDir * (pitchW * 0.12) * Math.cos(matchSim.elapsed * 0.35);
-      const bz = Math.cos(matchSim.elapsed * 0.95 + 0.8) * (pitchD * 0.36) + Math.sin(matchSim.elapsed * 0.45) * (pitchD * 0.14);
+      const bx = Math.sin(matchSim.elapsed * 0.65) * (pitchW * 0.30);
+      const bz = Math.cos(matchSim.elapsed * 0.88 + 0.6) * (pitchD * 0.34);
       matchSim.ballTarget.set(
-        Math.max(-pitchW * 0.45, Math.min(pitchW * 0.45, bx)),
-        0.85 + Math.max(0, Math.sin(matchSim.elapsed * 3.1) * 1.6),
-        Math.max(-pitchD * 0.44, Math.min(pitchD * 0.44, bz))
+        Math.max(-pitchW * 0.42, Math.min(pitchW * 0.42, bx)),
+        0.85 + Math.max(0, Math.sin(matchSim.elapsed * 2.8) * 1.3),
+        Math.max(-pitchD * 0.42, Math.min(pitchD * 0.42, bz))
       );
     }
 
-    ballMesh.position.lerp(matchSim.ballTarget, Math.min(1, dt * 4.5));
+    ballMesh.position.lerp(matchSim.ballTarget, Math.min(1, dt * 4.2));
     ballMesh.position.y = Math.max(0.85, ballMesh.position.y);
 
     const ballNormX = ballMesh.position.x / (pitchW * 0.5);
     const ballNormZ = ballMesh.position.z / (pitchD * 0.5);
 
-    // เคลื่อนที่นักเตะอิสระ 2 แกน (ไม่ล็อกแค่แกนเดียววิ่งเป็นเส้นตรง)
     for (const p of players) {
       const isHome = p.team === 0;
+      const sideSign = isHome ? 1 : -1; // ทีมเหย้าอยู่ซ้าย (-), ทีมเยือนอยู่ขวา (+)
       const hasBall = (isHome && matchSim.possessionSide === 0) || (!isHome && matchSim.possessionSide === 1);
-      const attackDir = isHome ? 1 : -1;
       const t = matchSim.elapsed;
       const s = p.seed;
 
@@ -267,23 +258,25 @@ export async function create3DMatch(container, options = {}) {
         targetNormX = p.baseNormX * 0.55;
         targetNormZ = p.baseNormZ * 0.55;
       } else if (p.isGK) {
-        targetNormX = -attackDir * 0.86 + Math.sin(t * 1.4 + s) * 0.03;
-        targetNormZ = Math.max(-0.22, Math.min(0.22, ballNormZ * 0.35 + Math.cos(t * 1.1 + s) * 0.05));
+        // โกลฝั่งซ้ายอยู่ราว -0.86, โกลฝั่งขวาอยู่ราว +0.86
+        targetNormX = -sideSign * 0.86 + Math.sin(t * 1.4 + s) * 0.02;
+        targetNormZ = Math.max(-0.20, Math.min(0.20, ballNormZ * 0.3 + Math.cos(t * 1.1 + s) * 0.04));
       } else {
-        const ballInfluenceX = hasBall ? 0.42 : 0.32;
-        const ballInfluenceZ = hasBall ? 0.36 : 0.44;
-        const tacticalShiftX = hasBall ? attackDir * 0.16 : -attackDir * 0.12;
+        const shiftX = hasBall ? sideSign * 0.14 : -sideSign * 0.08;
+        const roamX = Math.sin(t * 1.1 + s) * 0.09 + Math.cos(t * 0.5 + s * 1.5) * 0.05;
+        const roamZ = Math.cos(t * 1.3 + s * 1.1) * 0.12 + Math.sin(t * 0.65 + s) * 0.06;
 
-        // การวิ่งอิสระแบบทแยงและสลับจังหวะแต่ละคน
-        const freeRunX = Math.sin(t * 1.15 + s) * 0.13 + Math.cos(t * 0.52 + s * 1.7) * 0.07;
-        const freeRunZ = Math.cos(t * 1.35 + s * 1.2) * 0.15 + Math.sin(t * 0.68 + s) * 0.08;
+        targetNormX = p.baseNormX * 0.72 + ballNormX * 0.24 + shiftX + roamX;
+        targetNormZ = p.baseNormZ * 0.72 + ballNormZ * 0.28 + roamZ;
 
-        targetNormX = p.baseNormX * 0.62 + ballNormX * ballInfluenceX + tacticalShiftX + freeRunX;
-        targetNormZ = p.baseNormZ * 0.62 + ballNormZ * ballInfluenceZ + freeRunZ;
+        // กันไม่ให้แนวของแต่ละฝั่งล้ำข้ามไปกองรวมกันฝั่งเดียว
+        if (isHome) {
+          targetNormX = Math.max(-0.78, Math.min(0.58, targetNormX));
+        } else {
+          targetNormX = Math.max(-0.58, Math.min(0.78, targetNormX));
+        }
+        targetNormZ = Math.max(-0.86, Math.min(0.86, targetNormZ));
       }
-
-      targetNormX = Math.max(-0.92, Math.min(0.92, targetNormX));
-      targetNormZ = Math.max(-0.90, Math.min(0.90, targetNormZ));
 
       const desiredX = targetNormX * (pitchW * 0.46);
       const desiredZ = targetNormZ * (pitchD * 0.45);
@@ -315,16 +308,19 @@ export async function create3DMatch(container, options = {}) {
   return {
     setCustomPositions(teamIndex, xiArray) {
       if (!Array.isArray(xiArray)) return;
-      const dir = teamIndex === 0 ? 1 : -1;
+      const sideSign = teamIndex === 0 ? 1 : -1;
       for (const p of players) {
         if (p.team !== teamIndex) continue;
         const slotData = xiArray[p.index];
         if (!slotData) continue;
-        // แปลงพิกัดจากกระดานแท็กติก (x: 0..1 ซ้ายไปขวา, y: 0..1 บนลงล่าง)
-        const normX = ((slotData.x ?? 0.5) * 2 - 1) * dir;
-        const normZ = ((slotData.y ?? 0.5) * 2 - 1) * dir;
-        p.baseNormX = Math.max(-0.9, Math.min(0.9, normX));
-        p.baseNormZ = Math.max(-0.88, Math.min(0.88, normZ));
+        // แปลง x (0..1) เป็นโซนซ้าย-ขวาของฝั่งนั้นๆ โดยไม่ให้ล้ำข้ามแดนกลาง
+        const rawX = (slotData.x ?? 0.5) * 2 - 1; // -1..+1
+        const zonedX = teamIndex === 0
+          ? -0.82 + Math.max(0, Math.min(1, slotData.x ?? 0.5)) * 1.15
+          : 0.82 - Math.max(0, Math.min(1, slotData.x ?? 0.5)) * 1.15;
+        const normZ = ((slotData.y ?? 0.5) * 2 - 1) * sideSign;
+        p.baseNormX = Math.max(-0.82, Math.min(0.82, p.index === 0 ? -sideSign * 0.86 : zonedX || rawX * 0.6));
+        p.baseNormZ = Math.max(-0.84, Math.min(0.84, p.index === 0 ? 0 : normZ));
         p.isGK = slotData.role === 'GK' || p.index === 0;
       }
     },
