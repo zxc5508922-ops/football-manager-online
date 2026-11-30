@@ -7,7 +7,7 @@ const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
 
 let user = null, roomId = null, channel = null, me = null, match3d = null, match3dKey = null;
-let isRoomHost = false;
+let isRoomHost = false, selectedPinIndex = 1;
 
 const clubData = {
   mancity: { name: 'Manchester City', att: 91, mid: 91, def: 88 },
@@ -26,44 +26,87 @@ const clubData = {
   marseille: { name: 'Marseille', att: 80, mid: 80, def: 79 }
 };
 
-// พิกัด Preset เริ่มต้น (ค่า x: 0.04..0.96 จากซ้ายไปขวา, y: 0.08..0.92 จากบนลงล่าง)
+// พิกัดมาตรฐานของแต่ละตำแหน่งบนกระดาน (x: 0..1 ซ้าย->ขวา, y: 0..1 บน->ล่าง)
+const roleSlots = {
+  GK:  { x: 0.06, y: 0.50, zone: 'GK' },
+  LB:  { x: 0.22, y: 0.16, zone: 'DEF' },
+  CB:  { x: 0.20, y: 0.50, zone: 'DEF' },
+  RB:  { x: 0.22, y: 0.84, zone: 'DEF' },
+  DMF: { x: 0.34, y: 0.50, zone: 'MID' },
+  LMF: { x: 0.46, y: 0.16, zone: 'MID' },
+  CMF: { x: 0.46, y: 0.50, zone: 'MID' },
+  RMF: { x: 0.46, y: 0.84, zone: 'MID' },
+  AMF: { x: 0.59, y: 0.50, zone: 'MID' },
+  LWF: { x: 0.74, y: 0.18, zone: 'ATT' },
+  CF:  { x: 0.79, y: 0.50, zone: 'ATT' },
+  RWF: { x: 0.74, y: 0.82, zone: 'ATT' }
+};
+
+const outfieldRoleChoices = ['CB', 'LB', 'RB', 'DMF', 'CMF', 'AMF', 'LMF', 'RMF', 'LWF', 'CF', 'RWF'];
+
 const formationPresets = {
   '4-4-2': [
-    { x: 0.06, y: 0.50 },
-    { x: 0.22, y: 0.15 }, { x: 0.20, y: 0.38 }, { x: 0.20, y: 0.62 }, { x: 0.22, y: 0.85 },
-    { x: 0.46, y: 0.15 }, { x: 0.44, y: 0.38 }, { x: 0.44, y: 0.62 }, { x: 0.46, y: 0.85 },
-    { x: 0.72, y: 0.36 }, { x: 0.72, y: 0.64 }
+    { x: 0.06, y: 0.50, role: 'GK' },
+    { x: 0.22, y: 0.15, role: 'LB' }, { x: 0.20, y: 0.38, role: 'CB' }, { x: 0.20, y: 0.62, role: 'CB' }, { x: 0.22, y: 0.85, role: 'RB' },
+    { x: 0.46, y: 0.15, role: 'LMF' }, { x: 0.46, y: 0.38, role: 'CMF' }, { x: 0.46, y: 0.62, role: 'CMF' }, { x: 0.46, y: 0.85, role: 'RMF' },
+    { x: 0.76, y: 0.36, role: 'CF' }, { x: 0.76, y: 0.64, role: 'CF' }
   ],
   '4-3-3': [
-    { x: 0.06, y: 0.50 },
-    { x: 0.22, y: 0.15 }, { x: 0.20, y: 0.38 }, { x: 0.20, y: 0.62 }, { x: 0.22, y: 0.85 },
-    { x: 0.44, y: 0.24 }, { x: 0.40, y: 0.50 }, { x: 0.44, y: 0.76 },
-    { x: 0.72, y: 0.18 }, { x: 0.76, y: 0.50 }, { x: 0.72, y: 0.82 }
+    { x: 0.06, y: 0.50, role: 'GK' },
+    { x: 0.22, y: 0.15, role: 'LB' }, { x: 0.20, y: 0.38, role: 'CB' }, { x: 0.20, y: 0.62, role: 'CB' }, { x: 0.22, y: 0.85, role: 'RB' },
+    { x: 0.36, y: 0.50, role: 'DMF' }, { x: 0.48, y: 0.30, role: 'CMF' }, { x: 0.48, y: 0.70, role: 'CMF' },
+    { x: 0.74, y: 0.18, role: 'LWF' }, { x: 0.80, y: 0.50, role: 'CF' }, { x: 0.74, y: 0.82, role: 'RWF' }
   ],
   '5-3-2': [
-    { x: 0.06, y: 0.50 },
-    { x: 0.24, y: 0.12 }, { x: 0.19, y: 0.31 }, { x: 0.18, y: 0.50 }, { x: 0.19, y: 0.69 }, { x: 0.24, y: 0.88 },
-    { x: 0.45, y: 0.26 }, { x: 0.42, y: 0.50 }, { x: 0.45, y: 0.74 },
-    { x: 0.72, y: 0.36 }, { x: 0.72, y: 0.64 }
+    { x: 0.06, y: 0.50, role: 'GK' },
+    { x: 0.24, y: 0.12, role: 'LB' }, { x: 0.19, y: 0.31, role: 'CB' }, { x: 0.18, y: 0.50, role: 'CB' }, { x: 0.19, y: 0.69, role: 'CB' }, { x: 0.24, y: 0.88, role: 'RB' },
+    { x: 0.36, y: 0.50, role: 'DMF' }, { x: 0.48, y: 0.32, role: 'CMF' }, { x: 0.48, y: 0.68, role: 'CMF' },
+    { x: 0.76, y: 0.36, role: 'CF' }, { x: 0.76, y: 0.64, role: 'CF' }
   ],
   '4-2-3-1': [
-    { x: 0.06, y: 0.50 },
-    { x: 0.22, y: 0.15 }, { x: 0.20, y: 0.38 }, { x: 0.20, y: 0.62 }, { x: 0.22, y: 0.85 },
-    { x: 0.38, y: 0.36 }, { x: 0.38, y: 0.64 },
-    { x: 0.58, y: 0.18 }, { x: 0.58, y: 0.50 }, { x: 0.58, y: 0.82 },
-    { x: 0.78, y: 0.50 }
+    { x: 0.06, y: 0.50, role: 'GK' },
+    { x: 0.22, y: 0.15, role: 'LB' }, { x: 0.20, y: 0.38, role: 'CB' }, { x: 0.20, y: 0.62, role: 'CB' }, { x: 0.22, y: 0.85, role: 'RB' },
+    { x: 0.35, y: 0.36, role: 'DMF' }, { x: 0.35, y: 0.64, role: 'DMF' },
+    { x: 0.54, y: 0.18, role: 'LMF' }, { x: 0.59, y: 0.50, role: 'AMF' }, { x: 0.54, y: 0.82, role: 'RMF' },
+    { x: 0.80, y: 0.50, role: 'CF' }
   ],
   '3-2-5': [
-    { x: 0.06, y: 0.50 },
-    { x: 0.20, y: 0.25 }, { x: 0.18, y: 0.50 }, { x: 0.20, y: 0.75 },
-    { x: 0.42, y: 0.35 }, { x: 0.42, y: 0.65 },
-    { x: 0.72, y: 0.12 }, { x: 0.75, y: 0.31 }, { x: 0.78, y: 0.50 }, { x: 0.75, y: 0.69 }, { x: 0.72, y: 0.88 }
+    { x: 0.06, y: 0.50, role: 'GK' },
+    { x: 0.20, y: 0.25, role: 'CB' }, { x: 0.18, y: 0.50, role: 'CB' }, { x: 0.20, y: 0.75, role: 'CB' },
+    { x: 0.38, y: 0.35, role: 'DMF' }, { x: 0.38, y: 0.65, role: 'DMF' },
+    { x: 0.74, y: 0.12, role: 'LWF' }, { x: 0.76, y: 0.31, role: 'CF' }, { x: 0.80, y: 0.50, role: 'CF' }, { x: 0.76, y: 0.69, role: 'CF' }, { x: 0.74, y: 0.88, role: 'RWF' }
   ]
 };
 
-const cloneCoords = list => list.map(p => ({ x: p.x, y: p.y }));
+const cloneCoords = list => list.map(p => ({ x: p.x, y: p.y, role: p.role }));
 
-// เก็บพิกัดและสไตล์การเล่นของทั้ง 2 ฝั่ง
+// คำนวณชื่อตำแหน่งอัตโนมัติตามพิกัด (x, y) เมื่อลากตัวผู้เล่น
+function detectRoleFromXY(x, y, index) {
+  if (index === 0) return 'GK';
+  if (x < 0.29) {
+    if (y < 0.26) return 'LB';
+    if (y > 0.74) return 'RB';
+    return 'CB';
+  }
+  if (x < 0.65) {
+    if (x < 0.40 && y >= 0.28 && y <= 0.72) return 'DMF';
+    if (x > 0.54 && y >= 0.28 && y <= 0.72) return 'AMF';
+    if (y < 0.24) return 'LMF';
+    if (y > 0.76) return 'RMF';
+    return 'CMF';
+  }
+  if (y < 0.26) return 'LWF';
+  if (y > 0.74) return 'RWF';
+  return 'CF';
+}
+
+function getZoneOfRole(role) {
+  if (role === 'GK') return 'GK';
+  if (['CB', 'LB', 'RB'].includes(role)) return 'DEF';
+  if (['DMF', 'CMF', 'AMF', 'LMF', 'RMF'].includes(role)) return 'MID';
+  return 'ATT';
+}
+
 let teamPlans = [
   { coords: cloneCoords(formationPresets['4-4-2']), mentality: 'balanced' },
   { coords: cloneCoords(formationPresets['4-4-2']), mentality: 'balanced' }
@@ -134,22 +177,22 @@ async function refreshRooms() {
   }
 }
 
-// --- INTERACTIVE TACTICAL BOARD (DRAG & DROP) ---
+// --- TACTICS & ROLE EDITOR ---
 let matchTimer = null, matchState = null, matchSpeed = 1, matchPaused = false, matchSolo = false;
 
 function getMyTeamIndex() {
   return (matchSolo || isRoomHost) ? 0 : 1;
 }
 
-// วิเคราะห์ตำแหน่งผู้เล่นทั้ง 10 คน (ไม่รวม GK) เพื่อหาค่าพลังจริง
 function analyzeCoords(coords, clubId, mentality) {
   const base = clubData[clubId] || { att: 82, mid: 82, def: 82 };
   let defCount = 0, midCount = 0, attCount = 0;
 
   for (let i = 1; i < coords.length; i++) {
-    const x = coords[i].x;
-    if (x < 0.34) defCount++;
-    else if (x < 0.62) midCount++;
+    const role = coords[i].role || detectRoleFromXY(coords[i].x, coords[i].y, i);
+    const zone = getZoneOfRole(role);
+    if (zone === 'DEF') defCount++;
+    else if (zone === 'MID') midCount++;
     else attCount++;
   }
 
@@ -166,6 +209,41 @@ function analyzeCoords(coords, clubId, mentality) {
     mid: Math.round(Math.max(50, Math.min(99, base.mid + midBonus))),
     def: Math.round(Math.max(50, Math.min(99, base.def + defBonus)))
   };
+}
+
+function renderRoleEditorUI() {
+  const idx = getMyTeamIndex();
+  const pt = teamPlans[idx].coords[selectedPinIndex] || teamPlans[idx].coords[1];
+  const currentRole = pt.role || detectRoleFromXY(pt.x, pt.y, selectedPinIndex);
+
+  $('selectedPlayerLabel').textContent = `ผู้เล่นหมายเลข ${selectedPinIndex + 1} · ตำแหน่ง: ${currentRole}`;
+  const container = $('roleButtons');
+  container.replaceChildren();
+
+  if (selectedPinIndex === 0) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'secondary sm active-pos';
+    b.textContent = 'GK (ผู้รักษาประตู)';
+    container.append(b);
+    return;
+  }
+
+  for (const rName of outfieldRoleChoices) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'secondary sm' + (currentRole === rName ? ' active-pos' : '');
+    btn.textContent = rName;
+    btn.onclick = () => {
+      const slot = roleSlots[rName];
+      if (!slot) return;
+      teamPlans[idx].coords[selectedPinIndex] = { x: slot.x, y: slot.y, role: rName };
+      renderPinsFromCurrentPlan();
+      renderRoleEditorUI();
+      syncMyPlanTo3DAndNetwork(true);
+    };
+    container.append(btn);
+  }
 }
 
 function updateTacticSummaryUI() {
@@ -191,7 +269,7 @@ function syncMyPlanTo3DAndNetwork(announce = false) {
     if (isRoomHost) {
       if (announce) {
         const shape = $('detectedShape').textContent;
-        logEvent(`📋 ${matchState.names[0]} ปรับแผนการยืนตำแหน่งเป็น ${shape} (${plan.mentality})`, true);
+        logEvent(`📋 ${matchState.names[0]} ปรับแผน ${shape} (${plan.mentality})`, true);
       }
     } else {
       channel.send({
@@ -202,13 +280,12 @@ function syncMyPlanTo3DAndNetwork(announce = false) {
     }
   } else if (matchSolo && announce && matchState && !matchState.finished) {
     const shape = $('detectedShape').textContent;
-    logEvent(`📋 คุณขยับแผนการยืนตำแหน่งเป็น ${shape}`);
+    logEvent(`📋 คุณอัปเดตแผนเป็น ${shape}`);
   }
 }
 
 function initTacticalBoard() {
   const board = $('pitchBoard');
-  // ลบหมุดเดิมถ้ามี
   board.querySelectorAll('.player-pin').forEach(el => el.remove());
 
   const idx = getMyTeamIndex();
@@ -216,23 +293,22 @@ function initTacticalBoard() {
 
   coords.forEach((pt, i) => {
     const pin = document.createElement('div');
-    pin.className = 'player-pin' + (i === 0 ? ' gk' : '');
+    pin.className = 'player-pin' + (i === 0 ? ' gk' : '') + (i === selectedPinIndex ? ' selected' : '');
     pin.textContent = i + 1;
     pin.style.left = (pt.x * 100) + '%';
     pin.style.top = (pt.y * 100) + '%';
 
-    const roleTag = document.createElement('span');
-    pin.appendChild(roleTag);
+    const tag = document.createElement('span');
+    tag.className = 'pos-tag';
+    tag.textContent = pt.role || detectRoleFromXY(pt.x, pt.y, i);
+    pin.append(tag);
 
-    const updateRoleLabel = (x) => {
-      if (i === 0) { roleTag.textContent = 'GK'; return; }
-      roleTag.textContent = x < 0.34 ? 'DEF' : (x < 0.62 ? 'MID' : 'ATT');
-    };
-    updateRoleLabel(pt.x);
-
-    // ระบบลากวาง (Pointer Events รองรับทั้งเมาส์และหน้าจอสัมผัส)
     pin.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      selectedPinIndex = i;
+      board.querySelectorAll('.player-pin').forEach((el, k) => el.classList.toggle('selected', k === i));
+      renderRoleEditorUI();
+
       pin.setPointerCapture(e.pointerId);
       pin.classList.add('dragging');
     });
@@ -243,21 +319,21 @@ function initTacticalBoard() {
       let nx = (e.clientX - rect.left) / rect.width;
       let ny = (e.clientY - rect.top) / rect.height;
 
-      // จำกัดขอบเขตการลาก (GK ให้อยู่ในโซนหน้าประตูตัวเอง, ผู้เล่นอื่นลากได้ทั่วสนาม)
       if (i === 0) {
-        nx = Math.max(0.03, Math.min(0.16, nx));
-        ny = Math.max(0.25, Math.min(0.75, ny));
+        nx = Math.max(0.03, Math.min(0.15, nx));
+        ny = Math.max(0.26, Math.min(0.74, ny));
       } else {
-        nx = Math.max(0.10, Math.min(0.95, nx));
-        ny = Math.max(0.06, Math.min(0.94, ny));
+        nx = Math.max(0.11, Math.min(0.94, nx));
+        ny = Math.max(0.08, Math.min(0.92, ny));
       }
 
-      teamPlans[idx].coords[i] = { x: nx, y: ny };
+      const newRole = detectRoleFromXY(nx, ny, i);
+      teamPlans[idx].coords[i] = { x: nx, y: ny, role: newRole };
       pin.style.left = (nx * 100) + '%';
       pin.style.top = (ny * 100) + '%';
-      updateRoleLabel(nx);
+      tag.textContent = newRole;
 
-      // อัปเดตตำแหน่งในสนาม 3D และตัวเลขพลังทันทีขณะลาก
+      renderRoleEditorUI();
       updateTacticSummaryUI();
       match3d?.setCustomPositions(idx, teamPlans[idx].coords);
     });
@@ -275,9 +351,10 @@ function initTacticalBoard() {
     pin.addEventListener('pointerup', endDrag);
     pin.addEventListener('pointercancel', endDrag);
 
-    board.appendChild(pin);
+    board.append(pin);
   });
 
+  renderRoleEditorUI();
   updateTacticSummaryUI();
 }
 
@@ -290,24 +367,22 @@ function renderPinsFromCurrentPlan() {
   pins.forEach((pin, i) => {
     const pt = coords[i];
     if (!pt) return;
+    pin.classList.toggle('selected', i === selectedPinIndex);
     pin.style.left = (pt.x * 100) + '%';
     pin.style.top = (pt.y * 100) + '%';
-    const span = pin.querySelector('span');
-    if (span) {
-      span.textContent = i === 0 ? 'GK' : (pt.x < 0.34 ? 'DEF' : (pt.x < 0.62 ? 'MID' : 'ATT'));
-    }
+    const tag = pin.querySelector('.pos-tag');
+    if (tag) tag.textContent = pt.role || detectRoleFromXY(pt.x, pt.y, i);
   });
 }
 
-// ปุ่ม Preset แผนการเล่น
 document.querySelectorAll('.preset-btn').forEach(btn => {
   btn.onclick = () => {
-    const presetName = btn.dataset.preset;
-    const preset = formationPresets[presetName];
+    const preset = formationPresets[btn.dataset.preset];
     if (!preset) return;
     const idx = getMyTeamIndex();
     teamPlans[idx].coords = cloneCoords(preset);
     renderPinsFromCurrentPlan();
+    renderRoleEditorUI();
     syncMyPlanTo3DAndNetwork(true);
   };
 });
@@ -338,6 +413,7 @@ function updateMatchUI() {
   $('shotsStat').textContent = `${matchState.shots[0]} - ${matchState.shots[1]}`;
   $('possessionStat').textContent = `${matchState.possession[0]}% - ${matchState.possession[1]}%`;
   $('cardsStat').textContent = `${matchState.yellow[0]}/${matchState.red[0]} - ${matchState.yellow[1]}/${matchState.red[1]}`;
+  match3d?.setRedCards(matchState.red[0], matchState.red[1]);
 }
 
 function stopMatch() {
@@ -378,10 +454,11 @@ function resetMatchSimulation(clubs = ['arsenal', 'realmadrid']) {
   $('speedMatch').textContent = 'ความเร็ว x1';
   $('eventLog').replaceChildren();
   initTacticalBoard();
+  match3d?.setRedCards(0, 0);
   match3d?.setCustomPositions(0, teamPlans[0].coords);
   match3d?.setCustomPositions(1, teamPlans[1].coords);
 
-  logEvent('0\' 📣 เริ่มการแข่งขัน — ผู้ตัดสินเป่านกหวีด! (ลากปรับตำแหน่งนักเตะได้ตลอดเวลา)', true);
+  logEvent('0\' 📣 เริ่มการแข่งขัน — ผู้ตัดสินเป่านกหวีด!', true);
   updateMatchUI();
   runMatchClock();
 }
@@ -395,18 +472,16 @@ function runMatchClock() {
     matchState.minute += matchSpeed;
     const m = matchState.minute;
 
-    // บอทแก้เกมในโหมด Solo
     if (matchSolo && m === 65 && matchState.goals[1] < matchState.goals[0]) {
       teamPlans[1].coords = cloneCoords(formationPresets['3-2-5']);
       teamPlans[1].mentality = 'attack';
       match3d?.setCustomPositions(1, teamPlans[1].coords);
-      logEvent("65' 🤖 บอทเทหมดหน้าตัก! ปรับแผนเป็น 3-2-5 บุกเต็มรูปแบบ!");
+      logEvent("65' 🤖 บอทปรับแผนเป็น 3-2-5 บุกเต็มรูปแบบ!");
     }
 
     const s0 = getEffectiveStats(0);
     const s1 = getEffectiveStats(1);
 
-    // การครองบอลขึ้นอยู่กับพลังแดนกลาง (MID) เป็นหลัก
     const midRatio = s0.mid / (s0.mid + s1.mid);
     const targetPoss = midRatio * 100;
     const currentPoss = matchState.possession[0] + (targetPoss - matchState.possession[0]) * 0.25 + (Math.random() * 6 - 3);
@@ -429,15 +504,15 @@ function runMatchClock() {
           matchState.goals[side]++;
           match3d?.triggerEvent('goal', side, p0);
           if (!matchSolo && isRoomHost && channel) channel.send({ type: 'broadcast', event: 'match_3d', payload: { type: 'goal', side, p0 } });
-          logEvent(`${m}' ⚽ GOAL!! ${matchState.names[side]} ยิงเข้าไปอย่างสวยงาม!`, true);
+          logEvent(`${m}' ⚽ GOAL!! ${matchState.names[side]} ยิงประตูสำเร็จ!`, true);
         } else {
           match3d?.triggerEvent('shot', side, p0);
           if (!matchSolo && isRoomHost && channel) channel.send({ type: 'broadcast', event: 'match_3d', payload: { type: 'shot', side, p0 } });
-          logEvent(`${m}' 🧤 ผู้รักษาประตู${matchState.names[opp]} พุ่งเซฟลูกยิงไว้ได้!`, true);
+          logEvent(`${m}' 🧤 ผู้รักษาประตู${matchState.names[opp]} เซฟลูกยิงไว้ได้!`, true);
         }
       } else {
         match3d?.triggerEvent('shot', side, p0);
-        logEvent(`${m}' 💨 ลูกยิงของ ${matchState.names[side]} หลุดกรอบออกไป`, true);
+        logEvent(`${m}' 💨 ลูกยิงของ ${matchState.names[side]} ไม่ตรงกรอบ`, true);
       }
     } else {
       match3d?.triggerEvent('play', 0, p0);
@@ -446,19 +521,20 @@ function runMatchClock() {
     if (Math.random() < 0.024) {
       const side = Math.random() < 0.5 ? 0 : 1;
       matchState.yellow[side]++;
-      logEvent(`${m}' 🟨 ใบเหลือง — ผู้เล่นของ ${matchState.names[side]}`, true);
+      logEvent(`${m}' 🟨 ใบเหลือง — ${matchState.names[side]}`, true);
     }
-    if (Math.random() < 0.003) {
+    if (Math.random() < 0.006 && matchState.red[0] + matchState.red[1] < 4) {
       const side = Math.random() < 0.5 ? 0 : 1;
       matchState.red[side]++;
-      logEvent(`${m}' 🟥 ใบแดง! ${matchState.names[side]} เหลือผู้เล่นน้อยกว่า`, true);
+      match3d?.setRedCards(matchState.red[0], matchState.red[1]);
+      logEvent(`${m}' 🟥 ใบแดง! ${matchState.names[side]} เหลือผู้เล่นในสนาม ${11 - matchState.red[side]} คน`, true);
     }
 
     if (m >= 90) {
       matchState.minute = 90;
       matchState.finished = true;
       stopMatch();
-      logEvent(`90' 🏁 หมดเวลาการแข่งขัน — ${matchState.names[0]} ${matchState.goals[0]} - ${matchState.goals[1]} ${matchState.names[1]}`, true);
+      logEvent(`90' 🏁 หมดเวลา — ${matchState.names[0]} ${matchState.goals[0]} - ${matchState.goals[1]} ${matchState.names[1]}`, true);
     }
 
     updateMatchUI();
@@ -479,8 +555,8 @@ async function showMatch(members = [], solo = false) {
 
   $('matchTitle').textContent = solo ? 'แมตช์ทดลอง: คุณพบกับบอท' : 'สนามแข่งขันออนไลน์ (LIVE)';
   $('matchSub').textContent = solo
-    ? 'ลากตัวผู้เล่นบนกระดานด้านล่างเพื่อจัดแผนอิสระได้ตลอดเวลา'
-    : (isRoomHost ? 'คุณคือเจ้าบ้าน (Host) · ลากจัดแผนและคุมเวลาได้' : 'คุณคือทีมเยือน (Guest) · ลากจัดแผนแก้เกมได้ตลอดเวลา');
+    ? 'ลากหรือคลิกเลือกผู้เล่นเพื่อปรับตำแหน่ง (DMF/CMF/AMF) ได้ตลอดเวลา'
+    : (isRoomHost ? 'คุณคือเจ้าบ้าน (Host) · จัดแผนและคุมเวลาได้' : 'คุณคือทีมเยือน (Guest) · จัดแผนแก้เกมได้ตลอดเวลา');
 
   $('exitSolo').classList.toggle('hidden', !solo);
   $('hostControls').classList.toggle('hidden', !solo && !isRoomHost);
@@ -498,11 +574,11 @@ async function showMatch(members = [], solo = false) {
     match3d.resize();
   }
 
-  // รีเซ็ตแผนเริ่มต้นทั้ง 2 ฝั่ง
   teamPlans = [
     { coords: cloneCoords(formationPresets['4-4-2']), mentality: 'balanced' },
     { coords: cloneCoords(formationPresets['4-4-2']), mentality: 'balanced' }
   ];
+  selectedPinIndex = 1;
   $('tacticMentality').value = 'balanced';
 
   if (solo || isRoomHost) {
@@ -586,7 +662,7 @@ async function enterRoom(id) {
         match3d?.setCustomPositions(1, payload.coords);
         if (payload.announce) {
           const stats = analyzeCoords(payload.coords, matchState.clubs[1], payload.mentality);
-          logEvent(`📋 ${matchState.names[1]} ปรับแผนการยืนตำแหน่งเป็น ${stats.shape} (${payload.mentality})`, true);
+          logEvent(`📋 ${matchState.names[1]} ปรับแผน ${stats.shape} (${payload.mentality})`, true);
         }
       }
     })
@@ -601,7 +677,6 @@ async function enterRoom(id) {
   $('currentRoom').scrollIntoView({ behavior: 'smooth' });
 }
 
-// --- BUTTON EVENTS ---
 $('pauseMatch').onclick = () => {
   if (!matchState || matchState.finished) return;
   matchPaused = !matchPaused;
@@ -652,7 +727,7 @@ $('soloPlay').onclick = () => action('soloPlay', async () => {
   $('currentRoom').classList.add('hidden');
   await showMatch([{ club_id: home }, { club_id: bot }], true);
   $('matchStage').scrollIntoView({ behavior: 'smooth' });
-  note('เริ่มสนามทดลองแล้ว ลองลากตัวผู้เล่นบนกระดานหญ้าด้านล่างเพื่อจัดแผนอิสระได้เลย!');
+  note('เริ่มสนามทดลองแล้ว ลองลากตัวผู้เล่นหรือคลิกเลือก DMF/CMF/AMF ได้เลย!');
 });
 
 $('exitSolo').onclick = () => {
